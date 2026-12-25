@@ -1,0 +1,140 @@
+# swissbench
+
+A Python package to compare Swiss System implementations.
+
+## Engines
+
+This project merely provides a wrapper for each engine. The engines themselves
+must still be installed separately.
+
+**Integrated**
+
+- [bbpPairings][bbpPairings] v6.0.0 (Apache License 2.0)
+- [chesspairing][chesspairing] v0.6.0 (Apache License 2.0)
+- [py4swiss][py4swiss] v0.5.0 (MIT License)
+
+**Planned**
+
+- [bragd][bragd] (MIT License)
+- [caissify-pairings][caissify-pairings] (Apache License 2.0)
+- [@echecs/swiss][@echecs/swiss] (MIT License)
+- [fide-swiss-pairing-engine][fide-swiss-pairing-engine] (Apache License 2.0)
+- [Gacrux][Gacrux] (MIT License)
+- [openpairing-php][openpairing-php] (Apache License 2.0)
+- [@openpairings/gridswiss][@openpairings/gridswiss] (Apache License 2.0)
+- [pairing-core][pairing-core] (MIT License)
+- [swiss-arbiter][swiss-arbiter] (MIT License)
+
+[bbpPairings]: https://github.com/BieremaBoyzProgramming/bbpPairings
+[bragd]: https://github.com/mwo-dk/bragd
+[caissify-pairings]: https://github.com/lexisvar/caissify_pairings
+[chesspairing]: https://github.com/gnutterts/chesspairing
+[@echecs/swiss]: https://swiss.echecs.dev
+[fide-swiss-pairing-engine]: https://github.com/MarkDechamps/fide-swiss-pairing-engine
+[Gacrux]: https://github.com/OttoMilvang/TieBreakServer
+[openpairing-php]: https://github.com/stefanoloberti/openpairing-php
+[@openpairings/gridswiss]: https://www.npmjs.com/package/@openpairings/gridswiss
+[pairing-core]: https://github.com/20kevit/pairing-core
+[py4swiss]: https://github.com/Moritz72/py4swiss
+[swiss-arbiter]: https://github.com/thisissumit1610/swiss-arbiter
+
+## Optimality
+
+Pairing engines are checked for optimality by using a mix of objective
+(evaluated as either `True` or `False`) and comparative (evaluated as a numeric
+value) criteria.
+
+For comparative criteria, the lowest evaluation among the
+tested engines is used as the reference value. An engine is considered optimal
+for a criterion if its evaluation matches this value. This establishes relative
+optimality among the tested engines, not necessarily global optimality. All
+tested engines may produce suboptimal results.
+
+Criteria are identified by a short code and usually system-specific, with the
+two criteria below as the only universal ones.
+
+- `T`: Engine Timeout
+- `U`: Unknown Error
+
+### FIDE Dutch System
+
+The [FIDE Dutch System][FIDE Dutch System] (effective from 1 February 2026)
+
+- `C1`-`C21`: Absolute, Completion, PAB, and Quality Criteria (2.1 - 2.4)
+- `D1`: Heterogeneous S1 ↔ Limbo Exchange (3.7.3)
+- `D2`: Heterogeneous S2 Transposition (3.7.2)
+- `D3-1`-`D3-4`: Homogeneous S1 ↔ S2 Exchange (4.3.2, 1-4)
+- `D4`: Homogeneous S2 Transposition (4.2.2)
+- `E`: Color Criteria (5.2.1-5.2.5)
+- `M`: Missing Pairing (in situation where a legal pairing does exist)
+- `N`: Not To Pair (e.g. pairing players that have a bye)
+- `O`: Order (by higher score, then lower score, then lower starting number)
+
+`C6`-`C21`, `D1`-`D4`, and `M` are comparative, all others objective.
+
+[FIDE Dutch System]: https://handbook.fide.com/chapter/C0403202602
+
+### FIDE Dubov System
+
+To do
+
+### FIDE Burstein System
+
+To do
+
+## Usage
+
+Running
+
+```bash
+python -m scripts.check_dutch_optimality -n 10 -s 0 -l logs
+```
+
+will compare pairing engines on 10 tournaments of varying player and round
+numbers and print the table below.
+
+| Criterion | bbpPairings | chesspairing | py4swiss |
+| --- | :---: | :---: | :---: |
+| C1 | ✅ | ✅ | ✅ |
+| C2 | ✅ | ✅ | ✅ |
+| C3 | ✅ | ✅ | ✅ |
+| C4 | ✅ | ✅ | ✅ |
+| C5 | ✅ | ✅ | ✅ |
+| C6 | ✅ | ✅ | ✅ |
+| C7 | ✅ | ✅ | ✅ |
+| C8 | ✅ | ✅ | ✅ |
+| C9 | ✅ | ✅ | ✅ |
+| C10 | ✅ | ✅ | ✅ |
+| C11 | ✅ | ✅ | ✅ |
+| C12 | ✅ | ✅ | ✅ |
+| C13 | ✅ | ✅ | ✅ |
+| C14 | ✅ | ✅ | ✅ |
+| C15 | ✅ | ✅ | ✅ |
+| C16 | ✅ | ✅ | ✅ |
+| C17 | ✅ | ❌ | ✅ |
+| C18 | ✅ | ✅ | ✅ |
+| C19 | ✅ | ✅ | ✅ |
+| C20 | ✅ | ✅ | ✅ |
+| C21 | ✅ | ✅ | ✅ |
+| D1 | ✅ | ✅ | ✅ |
+| D2 | ✅ | ✅ | ✅ |
+| D3-1 | ✅ | ✅ | ✅ |
+| D3-2 | ✅ | ✅ | ✅ |
+| D3-3 | ✅ | ✅ | ✅ |
+| D3-4 | ✅ | ✅ | ✅ |
+| D4 | ✅ | ✅ | ✅ |
+| E | ✅ | ✅ | ✅ |
+| M | ✅ | ✅ | ✅ |
+| N | ✅ | ✅ | ✅ |
+| O | ✅ | ❌ | ✅ |
+| T | ✅ | ✅ | ✅ |
+| U | ✅ | ✅ | ✅ |
+
+This means that `chesspairing` produced at least one pairing with a worse
+evaluation for the Quality Criterion `C17` than the best observed value. Since
+`C17` is comparative, this does not establish that the other engines found
+globally optimal pairings. It only establishes that they achieved the best
+observed evaluation among the tested engines. Furthermore, the ordering of pairings did not adhere
+to ordering rule defined by this project in at least one case.
+
+For the failing cases, up to five TRF files are written to `logs/`.
