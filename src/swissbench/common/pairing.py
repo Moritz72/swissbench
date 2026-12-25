@@ -46,6 +46,10 @@ class Pairings[T]:
     pairs: list[Pairing[T]]
     bye_assignee: T | None
 
+    def __len__(self) -> int:
+        """Return the number of items."""
+        return 2 * len(self.pairs) + (self.bye_assignee is not None)
+
     def mapped[S](self, mapping: dict[T, S]) -> Pairings[S]:
         """Return a mapped version of the give instance."""
         pairs = [Pairing(mapping[white], mapping[black]) for white, black in self.pairs]

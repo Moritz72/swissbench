@@ -53,14 +53,27 @@ def get_brackets(pairings: Pairings[PlayerStats]) -> list[Bracket]:
     if pairings.bye_assignee is not None:
         bye_assignee = pairings.bye_assignee
         brackets.append(Bracket(score=-1, paired=[], unpaired=[bye_assignee], pairs=[]))
-        downfloats.append(bye_assignee)
+
+        score = min(player.points_with_acceleration for player in bracket_players[0])
+        if score <= bye_assignee.points_with_acceleration:
+            downfloats.append(bye_assignee)
 
     for pairs, players in zip(bracket_pairs, bracket_players, strict=True):
         score = min(player.points_with_acceleration for player in players)
+
+        downfloats = [
+            player
+            for player in downfloats
+            if player.points_with_acceleration >= score
+        ]
+
         bracket = Bracket(score=score, paired=players, unpaired=downfloats, pairs=pairs)
         brackets.append(bracket)
+
         downfloats = [
-            player for player in players if player.points_with_acceleration != score
+            player
+            for player in players + downfloats
+            if player.points_with_acceleration > score
         ]
 
     return brackets[::-1]

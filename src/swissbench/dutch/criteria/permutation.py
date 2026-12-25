@@ -17,7 +17,7 @@ def heterogeneous_exchange_and_transposition(
     the next set of pairable MDPs according to Article 4.4.2 and restoring S2 to its
     original composition.
     """
-    players = sorted(bracket.paired + bracket.unpaired)
+    players = sorted(bracket.paired + bracket.unpaired, reverse=True)
     bsn = {player: i for i, player in enumerate(players, start=1)}
 
     mdp_pairs = sorted(
@@ -52,7 +52,8 @@ def homogeneous_exchange_and_transposition(
         if bracket.is_resident(pair.white) and bracket.is_resident(pair.black)
     ]
     unpaired = [player for player in bracket.unpaired if bracket.is_resident(player)]
-    players = sorted([player for players in pairs for player in players] + unpaired)
+    paired = [player for players in pairs for player in players]
+    players = sorted(paired + unpaired, reverse=True)
 
     bsn = {player: i for i, player in enumerate(players, start=1)}
     max_pairs = len(pairs)

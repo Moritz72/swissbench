@@ -85,8 +85,10 @@ def check_optimality(  # noqa: PLR0913
                 }
                 round_evaluations = evaluator(numbered_pairings, trf=trf)
 
-                for engine, evaluation in round_evaluations.items():
-                    _add_errors(evaluation, engine_result=engine_results[engine])
+                for engine, engine_result in engine_results.items():
+                    evaluation = round_evaluations.get(engine, {})
+                    _add_errors(evaluation, engine_result=engine_result)
+                    round_evaluations[engine] = evaluation
 
                 perfect_engine = None
                 for engine, evaluation in round_evaluations.items():

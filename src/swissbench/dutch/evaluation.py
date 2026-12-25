@@ -70,7 +70,7 @@ _QUALITY_FUNCTIONS = {
     Criterion.QUALITY_C18: quality.c18,
     Criterion.QUALITY_C19: quality.c19,
     Criterion.QUALITY_C20: quality.c20,
-    Criterion.QUALITY_C20: quality.c21,
+    Criterion.QUALITY_C21: quality.c21,
 }
 
 
@@ -212,7 +212,13 @@ def _evaluate_permutation(
     )
 
     for criterion, values in values_tuple:
-        for engine, success in compare_values(values):
+        active_values = {
+            engine: value
+            for engine, value in values.items()
+            if engine in brackets_lists
+        }
+
+        for engine, success in compare_values(active_values):
             evaluations[engine][criterion].increment(success)
             if not success:
                 brackets_lists.pop(engine)
