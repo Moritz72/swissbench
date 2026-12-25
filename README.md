@@ -9,21 +9,25 @@ must still be installed separately.
 
 **Integrated**
 
-- [bbpPairings][bbpPairings] v6.0.0 (Apache License 2.0)
-- [chesspairing][chesspairing] v0.6.0 (Apache License 2.0)
-- [py4swiss][py4swiss] v0.5.0 (MIT License)
+| Name | Version | Language | License |
+|---|---|---|---|
+| [bbpPairings][bbpPairings] | v6.0.0 | C++ | Apache License 2.0 |
+| [chesspairing][chesspairing] | v0.6.0 | Go | Apache License 2.0 |
+| [py4swiss][py4swiss] | v0.5.0 | Python | MIT License |
 
 **Planned**
 
-- [bragd][bragd] (MIT License)
-- [caissify-pairings][caissify-pairings] (Apache License 2.0)
-- [@echecs/swiss][@echecs/swiss] (MIT License)
-- [fide-swiss-pairing-engine][fide-swiss-pairing-engine] (Apache License 2.0)
-- [Gacrux][Gacrux] (MIT License)
-- [openpairing-php][openpairing-php] (Apache License 2.0)
-- [@openpairings/gridswiss][@openpairings/gridswiss] (Apache License 2.0)
-- [pairing-core][pairing-core] (MIT License)
-- [swiss-arbiter][swiss-arbiter] (MIT License)
+| Name | Language | License |
+|---|---|---|
+| [bragd][bragd] | Rust | MIT License |
+| [caissify-pairings][caissify-pairings] | Python | Apache License 2.0 |
+| [@echecs/swiss][@echecs/swiss] | TypeScript | MIT License |
+| [fide-swiss-pairing-engine][fide-swiss-pairing-engine] | Java | Apache License 2.0 |
+| [Gacrux][Gacrux] | Python | MIT License |
+| [openpairing-php][openpairing-php] | PHP | Apache License 2.0 |
+| [@openpairings/gridswiss][@openpairings/gridswiss] | TypeScript | Apache License 2.0 |
+| [pairing-core][pairing-core] | Python | MIT License |
+| [swiss-arbiter][swiss-arbiter] | TypeScript | MIT License |
 
 [bbpPairings]: https://github.com/BieremaBoyzProgramming/bbpPairings
 [bragd]: https://github.com/mwo-dk/bragd

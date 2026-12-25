@@ -287,12 +287,16 @@ def evaluate(
         _evaluate_absolute(pairings, evaluation=evaluation)
         _evaluate_completion(pairings, trf=trf, evaluation=evaluation)
 
+    engine_pairings = {
+        engine: pairings
+        for engine, pairings in engine_pairings.items()
+        if _is_legal_pairing(evaluations[engine])
+    }
+
     _evaluate_bye(engine_pairings, evaluations=evaluations)
 
     brackets_lists = {
-        engine: get_brackets(pairings)
-        for engine, pairings in engine_pairings.items()
-        if _is_legal_pairing(evaluations[engine])
+        engine: get_brackets(pairings) for engine, pairings in engine_pairings.items()
     }
 
     if len(brackets_lists) > 0:

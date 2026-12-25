@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from itertools import groupby
 
 from swissbench.common.pairing import Pairing, Pairings
 from swissbench.dutch.stats import PlayerStats
@@ -41,35 +40,25 @@ def _pair_score(pairing: Pairing[PlayerStats]) -> int:
 
 def get_brackets(pairings: Pairings[PlayerStats]) -> list[Bracket]:
     """Reconstruct the brackets from the given pairings."""
-    sorted_pairs = sorted(pairings.pairs, key=_pair_score)
-    bracket_pairs = [list(group) for _, group in groupby(sorted_pairs, key=_pair_score)]
-    bracket_players = [
-        [player for pair in pairs for player in pair] for pairs in bracket_pairs
-    ]
-
+    bye_assignee = pairings.bye_assignee
+    all_players = [player for pair in pairings.pairs for player in pair]
     brackets = []
     downfloats = []
 
-    if pairings.bye_assignee is not None:
-        bye_assignee = pairings.bye_assignee
+    if bye_assignee is not None:
         brackets.append(Bracket(score=-1, paired=[], unpaired=[bye_assignee], pairs=[]))
+        downfloats.append(bye_assignee)
+        all_players.append(bye_assignee)
 
-        score = min(player.points_with_acceleration for player in bracket_players[0])
-        if score <= bye_assignee.points_with_acceleration:
-            downfloats.append(bye_assignee)
-
-    for pairs, players in zip(bracket_pairs, bracket_players, strict=True):
-        score = min(player.points_with_acceleration for player in players)
-
+    for score in sorted({player.points_with_acceleration for player in all_players}):
+        pairs = [pair for pair in pairings.pairs if _pair_score(pair) == score]
+        players = [player for pair in pairs for player in pair]
         downfloats = [
-            player
-            for player in downfloats
-            if player.points_with_acceleration >= score
+            player for player in downfloats if player.points_with_acceleration >= score
         ]
-
-        bracket = Bracket(score=score, paired=players, unpaired=downfloats, pairs=pairs)
-        brackets.append(bracket)
-
+        brackets.append(
+            Bracket(score=score, paired=players, unpaired=downfloats, pairs=pairs)
+        )
         downfloats = [
             player
             for player in players + downfloats

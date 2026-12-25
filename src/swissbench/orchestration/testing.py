@@ -7,7 +7,8 @@ from pathlib import Path
 import trfparse
 
 from swissbench.common.evaluation import AttemptCount, Evaluation, Evaluator
-from swissbench.common.pairing import get_pairings
+from swissbench.common.pairing import Pairings, get_pairings
+from swissbench.common.trf import Trf
 from swissbench.orchestration.engines import (
     EngineExecutionError,
     EngineTimeoutError,
@@ -51,6 +52,27 @@ def _add_errors(evaluation: Evaluation, *, engine_result: EngineResult) -> None:
     evaluation[ErrorCriterion.UNKNOWN_ERROR] = unknown_attempts
 
 
+def _get_pairings(
+    engine_results: dict[str, EngineResult], *, trf: Trf
+) -> dict[str, Pairings[int] | None]:
+    """Convert the given engine results to pairings."""
+    engine_pairings = {}
+
+    for engine, result in engine_results.items():
+        if result.error is not None:
+            continue
+
+        try:
+            pairings = get_pairings(result.success, trf=trf)
+            engine_pairings[engine] = pairings
+        except ValueError as e:
+            error_message = f"Invalid pairings: {e}"
+            error = EngineExecutionError(error_message)
+            engine_results[engine] = EngineResult(success=[], error=error)
+
+    return engine_pairings
+
+
 def check_optimality(  # noqa: PLR0913
     evaluator: Evaluator,
     engines: Sequence[EngineWrapper],
@@ -78,11 +100,7 @@ def check_optimality(  # noqa: PLR0913
                 trfparse.dump(trf, trf_file)  # ty: ignore[invalid-argument-type]
                 engine_results = executor.run(trf_file)
 
-                numbered_pairings = {
-                    engine: get_pairings(result.success, trf=trf)
-                    for engine, result in engine_results.items()
-                    if result.error is None
-                }
+                numbered_pairings = _get_pairings(engine_results, trf=trf)
                 round_evaluations = evaluator(numbered_pairings, trf=trf)
 
                 for engine, engine_result in engine_results.items():

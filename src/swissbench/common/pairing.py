@@ -77,7 +77,7 @@ def get_pairings(
             white = number_to_player.get(white_number)
 
             if white is None:
-                error_message = f"Bye assigne {white_number} not found"
+                error_message = f"Bye assignee {white_number} not found"
                 raise ValueError(error_message)
 
             bye_assignee = white_number
