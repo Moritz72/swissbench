@@ -70,7 +70,12 @@ class CliEngineWrapper(EngineWrapper, ABC):
             if not pairings_file.is_file():
                 error_message = f"{type(self).__name__} failed: File not found"
                 raise EngineExecutionError(error_message)
-            return PairingNumbers.from_file(pairings_file)
+
+            try:
+                return PairingNumbers.from_file(pairings_file)
+            except ValueError as e:
+                error_message = f"{type(self).__name__} failed: {e}"
+                raise EngineExecutionError(error_message) from e
 
 
 class BbpPairingsEngine(CliEngineWrapper):
