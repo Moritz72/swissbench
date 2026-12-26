@@ -27,4 +27,6 @@ def c4(pairings: Pairings[PlayerStats], *, trf: Trf) -> bool:
     if pairings.bye_assignee is not None:
         paired_numbers.add(pairings.bye_assignee.number)
 
+    if len(numbers_to_pair) != len(pairings):
+        return False
     return numbers_to_pair <= paired_numbers

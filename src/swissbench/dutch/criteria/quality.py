@@ -49,7 +49,7 @@ def c8(i: int, *, brackets: list[Bracket]) -> tuple[int, ...]:
 
 def c9(i: int, *, brackets: list[Bracket]) -> int:
     """
-    Return the number of unplayed games of the single downfloat bye assignee.
+    Return the negative number of unplayed games of the single downfloat bye assignee.
 
     Minimise the number of unplayed games of the assignee of the pairing-allocated-bye.
     """
@@ -58,9 +58,9 @@ def c9(i: int, *, brackets: list[Bracket]) -> int:
 
     bye_assignee = brackets[-1].unpaired[0]
 
-    if brackets[i].unpaired != bye_assignee:
+    if brackets[i].unpaired != [bye_assignee]:
         return 0
-    return len(bye_assignee.opponents)
+    return -len(bye_assignee.opponents)
 
 
 def c10(i: int, *, brackets: list[Bracket]) -> int:

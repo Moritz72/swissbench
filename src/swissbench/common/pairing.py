@@ -46,6 +46,10 @@ class Pairings[T]:
     pairs: list[Pairing[T]]
     bye_assignee: T | None
 
+    def __len__(self) -> int:
+        """Return the number of items."""
+        return 2 * len(self.pairs) + (self.bye_assignee is not None)
+
     def mapped[S](self, mapping: dict[T, S]) -> Pairings[S]:
         """Return a mapped version of the give instance."""
         pairs = [Pairing(mapping[white], mapping[black]) for white, black in self.pairs]
@@ -73,7 +77,7 @@ def get_pairings(
             white = number_to_player.get(white_number)
 
             if white is None:
-                error_message = f"Bye assigne {white_number} not found"
+                error_message = f"Bye assignee {white_number} not found"
                 raise ValueError(error_message)
 
             bye_assignee = white_number
