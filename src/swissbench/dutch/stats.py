@@ -1,6 +1,4 @@
 from dataclasses import dataclass
-from functools import total_ordering
-from typing import override
 
 from trfparse import Color, Player, Result, RoundResult
 
@@ -8,22 +6,20 @@ from swissbench.common.stats import (
     PLAYED_RESULTS,
     ColorPreference,
     Float,
+    PlayerStatsBase,
     get_color_preference,
     get_pairable_players,
     get_round_points,
     iter_player_points,
+    received_bye,
 )
 from swissbench.common.trf import Trf
 
 
-@total_ordering
-@dataclass(frozen=True, slots=True)
-class PlayerStats:
+@dataclass(frozen=True, slots=True, eq=False)
+class PlayerStats(PlayerStatsBase):
     """A collection of relevant player related stats."""
 
-    number: int
-    points: int
-    points_with_acceleration: int
     color_preference: ColorPreference
     color_difference: int
     color_double: bool
@@ -33,51 +29,6 @@ class PlayerStats:
     colors: list[bool]
     bye_received: bool
     topscorer: bool
-
-    def __lt__(self, other: PlayerStats) -> bool:
-        """Compare the rank of the given players."""
-        # FIDE handbook: "1.2 Order"
-        # For pairings purposes only, the players are ranked in order of, respectively
-        # 1.2.1 Score
-        # 1.2.2 TPN (in ascending order)
-        own_score = (self.points_with_acceleration, -self.number)
-        other_score = (other.points_with_acceleration, -other.number)
-        return own_score < other_score
-
-    def __le__(self, other: PlayerStats) -> bool:
-        """Compare the rank of the given players."""
-        return self == other or self < other
-
-    @override
-    def __eq__(self, other: object) -> bool:
-        """Check equality."""
-        if not isinstance(other, PlayerStats):
-            return NotImplemented
-        return self.number == other.number
-
-    @override
-    def __hash__(self) -> int:
-        """Return the hash of the starting number."""
-        return hash(self.number)
-
-
-def _received_bye(trf: Trf, player: Player, win_points: int) -> bool:
-    """Check whether the given player already received a bye."""
-    # FIDE handbook: "2.1 Absolute Criteria | 2.1.2"
-    # See the Basic Rules for Swiss, Article 4 (A participant who has already received a
-    # pairing-allocated bye, or has already scored in one single round, without playing,
-    # as many points as rewarded for a win, shall not receive the pairing-allocated
-    # bye).
-    pab_received = any(
-        round_result.result == Result.PAIRING_ALLOCATED_BYE
-        for round_result in player.rounds
-    )
-    unplayed_win_received = any(
-        round_result.result not in PLAYED_RESULTS
-        and get_round_points(trf, round_result) >= win_points
-        for round_result in player.rounds
-    )
-    return pab_received or unplayed_win_received
 
 
 def _get_floats(
@@ -145,7 +96,7 @@ def get_stats(trf: Trf) -> dict[int, PlayerStats]:
         ]
         opponents = {round_result.opponent for round_result in played_results}
         colors = [round_result.color == Color.WHITE for round_result in played_results]
-        bye_received = _received_bye(trf, player, win_points)
+        bye_received = received_bye(trf, player, win_points)
 
         color_preference = get_color_preference(player)
         color_difference = colors.count(True) - colors.count(False)

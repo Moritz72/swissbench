@@ -19,6 +19,14 @@ class EngineWrapper(ABC):
     """Wrapper for a pairing engine."""
 
     name: str
+    _methods: frozenset[str]
+
+    def __init__(self, method: str) -> None:
+        """Initialize the instance."""
+        if method not in self._methods:
+            error_message = f"Unsupported method: {method} for {type(self).__name__}"
+            raise ValueError(error_message)
+        self._method = method
 
     @abstractmethod
     def __call__(self, trf_file: Path, *, timeout: float) -> list[PairingNumbers]:
@@ -34,7 +42,7 @@ class CliEngineWrapper(EngineWrapper, ABC):
     def _get_command(self, input_file: str, output_file: str) -> list[str]:
         """Return the command to run the pairing engine."""
         return [
-            arg.format(input=input_file, output=output_file)
+            arg.format(method=self._method, input=input_file, output=output_file)
             for arg in self._COMMAND_TEMPLATE
         ]
 
@@ -79,9 +87,10 @@ class CliEngineWrapper(EngineWrapper, ABC):
 
 
 class BbpPairingsEngine(CliEngineWrapper):
-    """Engine wrapper for bbpPairings (Dutch System)."""
+    """Engine wrapper for bbpPairings."""
 
     name = "bbpPairings"
+    _methods = frozenset({"dutch"})
     _COMMAND_TEMPLATE = (
         "bbpPairings",
         "--dutch",
@@ -93,13 +102,14 @@ class BbpPairingsEngine(CliEngineWrapper):
 
 
 class ChesspairingDutchEngine(CliEngineWrapper):
-    """Engine wrapper for chesspairing (Dutch System)."""
+    """Engine wrapper for chesspairing."""
 
     name = "chesspairing"
+    _methods = frozenset({"dutch", "dubov", "burstein"})
     _COMMAND_TEMPLATE = (
         "chesspairing",
         "pair",
-        "--dutch",
+        "--{method}",
         "{input}",
         "-o",
         "{output}",
@@ -108,13 +118,14 @@ class ChesspairingDutchEngine(CliEngineWrapper):
 
 
 class Py4SwissDutchEngine(CliEngineWrapper):
-    """Engine wrapper for py4swiss (Dutch System)."""
+    """Engine wrapper for py4swiss."""
 
     name = "py4swiss"
+    _methods = frozenset({"dutch", "dubov", "burstein"})
     _COMMAND_TEMPLATE = (
         "py4swiss",
         "-e",
-        "dutch",
+        "{method}",
         "-t",
         "{input}",
         "-p",

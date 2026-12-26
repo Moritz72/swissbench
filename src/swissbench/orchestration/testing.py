@@ -96,7 +96,7 @@ def check_optimality(  # noqa: PLR0913
         for i in range(tournaments):
             trf = tournament_manager.new()
 
-            for _ in range(trf.rounds):
+            for j in range(trf.rounds):
                 trfparse.dump(trf, trf_file)  # ty: ignore[invalid-argument-type]
                 engine_results = executor.run(trf_file)
 
@@ -117,7 +117,7 @@ def check_optimality(  # noqa: PLR0913
                     if is_perfect:
                         perfect_engine = engine
                     elif failure_logger is not None:
-                        prefix = f"{i:0{len(str(tournaments))}d}"
+                        prefix = f"{i + 1:0{len(str(tournaments))}d}_{j + 1:04d}"
                         failure_logger.log(
                             trf, prefix=prefix, engine=engine, evaluation=evaluation
                         )

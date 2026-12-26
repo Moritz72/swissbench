@@ -69,7 +69,7 @@ The [FIDE Dutch System][FIDE Dutch System] (effective from 1 February 2026)
 - `D2`: Heterogeneous S2 Transposition (3.7.2)
 - `D3-1`-`D3-4`: Homogeneous S1 ↔ S2 Exchange (4.3.2, 1-4)
 - `D4`: Homogeneous S2 Transposition (4.2.2)
-- `E`: Color Criteria (5.2.1-5.2.5)
+- `E`: Color Criteria (5.2.1 - 5.2.5)
 - `M`: Missing Pairing (in situation where a legal pairing does exist)
 - `N`: Not To Pair (e.g. pairing players that have a bye)
 - `O`: Order (by higher score, then lower score, then lower starting number)
@@ -80,7 +80,22 @@ The [FIDE Dutch System][FIDE Dutch System] (effective from 1 February 2026)
 
 ### FIDE Dubov System
 
-To do
+The [FIDE Dubov System][FIDE Dubov System] (effective from 1 February 2026)
+
+- `B1`-`B3`: Bye Criteria (3.1.3 - 3.1.5)
+- `C1`-`C10`: Absolute, Completion, and Quality Criteria (2.1 - 2.3)
+- `D1`: Upfloater Sorting (3.2.2)
+- `D2`: G1 Shifts (3.2.4.1)
+- `D3`: G2 Shifts (3.2.4.2)
+- `D4`: G2 Sorting (3.2.6)
+- `E`: Color Criteria (5.2.1 - 5.2.5)
+- `M`: Missing Pairing (in situation where a legal pairing does exist)
+- `N`: Not To Pair (e.g. pairing players that have a bye)
+- `O`: Order (by higher score, then lower score, then lower starting number)
+
+`B1`-`B3`, `C5`-`C10`, `D1`-`D4`, and `M` are comparative, all others objective.
+
+[FIDE Dubov System]: https://handbook.fide.com/chapter/C040401202602
 
 ### FIDE Burstein System
 
@@ -91,11 +106,11 @@ To do
 Running
 
 ```bash
-python -m scripts.check_dutch_optimality -n 10 -s 0 -l logs
+python -m scripts.check_optimality -m dutch -n 100 -s 0 -l logs
 ```
 
-will compare pairing engines on 10 tournaments of varying player and round
-numbers and print the table below.
+will compare pairing engines in the Dutch system on 100 tournaments of varying
+player and round numbers and print the table below.
 
 | Criterion | bbpPairings | chesspairing | py4swiss |
 | --- | :---: | :---: | :---: |

@@ -2,10 +2,13 @@ from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import IntEnum
+from functools import total_ordering
+from typing import Self, override
 
 from trfparse import Color, Player, Result, RoundResult
 from trfparse.reader import DEFAULT_POINTS
 
+from swissbench.common.pairing import Pairing
 from swissbench.common.trf import Trf
 
 _CODE_DICT = {
@@ -65,6 +68,42 @@ class Float(IntEnum):
     UP = 1
     NONE = 0
     DOWN = -1
+
+
+@total_ordering
+@dataclass(frozen=True, slots=True)
+class PlayerStatsBase:
+    """A collection of relevant player related stats."""
+
+    number: int
+    points: int
+    points_with_acceleration: int
+
+    def __lt__(self, other: Self) -> bool:
+        """Compare the rank of the given players."""
+        # FIDE handbook: "1.2 Order"
+        # For pairings purposes only, the players are ranked in order of, respectively
+        # 1.2.1 Score
+        # 1.2.2 TPN (in ascending order)
+        own_score = (self.points_with_acceleration, -self.number)
+        other_score = (other.points_with_acceleration, -other.number)
+        return own_score < other_score
+
+    def __le__(self, other: Self) -> bool:
+        """Compare the rank of the given players."""
+        return self == other or self < other
+
+    @override
+    def __eq__(self, other: object) -> bool:
+        """Check equality."""
+        if not isinstance(other, type(self)):
+            return NotImplemented
+        return self.number == other.number
+
+    @override
+    def __hash__(self) -> int:
+        """Return the hash of the starting number."""
+        return hash(self.number)
 
 
 def _scoring_code(round_result: RoundResult) -> str:
@@ -190,3 +229,41 @@ def iter_player_points(trf: Trf, player: Player) -> Iterator[int]:
             points += get_round_points(trf, round_result)
 
     yield points + acceleration_by_round[len(player.rounds) + 1]
+
+
+def received_bye(trf: Trf, player: Player, win_points: int) -> bool:
+    """Check whether the given player already received a bye."""
+    # FIDE handbook: "BASIC RULES FOR SWISS SYSTEMS | 4."
+    # A participant who has already received a pairing allocated bye, or has already
+    # scored in one single round, without playing, as many points as rewarded for a win,
+    # shall not receive the pairing allocated bye.
+    pab_received = any(
+        round_result.result == Result.PAIRING_ALLOCATED_BYE
+        for round_result in player.rounds
+    )
+    unplayed_win_received = any(
+        round_result.result not in PLAYED_RESULTS
+        and get_round_points(trf, round_result) >= win_points
+        for round_result in player.rounds
+    )
+    return pab_received or unplayed_win_received
+
+
+def get_pair_score(pair: Pairing[PlayerStatsBase]) -> tuple[int, int, int]:
+    """Return a score for a pair of players for purpose of sorting the round pairing."""
+    # FIDE handbook: "C.04.2 | 3 Pairing, Colour and Publishing Rules | 3.6"
+    # After a pairing is complete, sort the pairs before publishing them. The
+    # recommended sorting criteria are (with descending priority):
+    # 3.6.1 the highest score of the higher ranked participant of the involved pairs;
+    # 3.6.2 the highest sum of the scores of both participants of the involved pairs;
+    # 3.6.3 the smallest TPN of the higher ranked participant of the involved pairs.
+
+    # Note that for some reason, here, "score" and "ranked" uses the points without
+    # acceleration while in all other cases the points with acceleration are used.
+
+    white_score = (pair.white.points, -pair.white.number)
+    black_score = (pair.black.points, -pair.black.number)
+
+    if black_score > white_score:
+        return pair.black.points, pair.white.points, -pair.black.number
+    return pair.white.points, pair.black.points, -pair.white.number

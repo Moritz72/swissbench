@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple, Self
@@ -49,6 +50,16 @@ class Pairings[T]:
     def __len__(self) -> int:
         """Return the number of items."""
         return 2 * len(self.pairs) + (self.bye_assignee is not None)
+
+    @property
+    def players(self) -> Iterator[T]:
+        """Yield all players in the pairings."""
+        for pair in self.pairs:
+            yield pair.white
+            yield pair.black
+
+        if self.bye_assignee is not None:
+            yield self.bye_assignee
 
     def mapped[S](self, mapping: dict[T, S]) -> Pairings[S]:
         """Return a mapped version of the give instance."""

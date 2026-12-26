@@ -44,16 +44,13 @@ class FileFailureLogger(FailureLogger):
         evaluation: Mapping[str, AttemptCount],
     ) -> None:
         """Save the TRF to a file with an indication of the failed criterion."""
-        failures = (
+        failures = [
             criterion
             for criterion, count in evaluation.items()
             if not count.perfect and self._counts[engine, criterion] < self._limit
-        )
-        failure = next(failures, None)
+        ]
 
-        if failure is None:
-            return
-
-        name = f"{prefix}_{engine}_{failure}.trf"
-        trfparse.dump(trf, self._directory / name)  # ty: ignore[invalid-argument-type]
-        self._counts[engine, failure] += 1
+        for failure in failures:
+            name = f"{prefix}_{engine}_{failure}.trf"
+            trfparse.dump(trf, self._directory / name)  # ty: ignore[invalid-argument-type]
+            self._counts[engine, failure] += 1
