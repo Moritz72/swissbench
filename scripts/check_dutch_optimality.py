@@ -15,6 +15,7 @@ from swissbench.orchestration.logging import FileFailureLogger
 from swissbench.orchestration.testing import check_optimality
 from swissbench.orchestration.tournaments import (
     RandomResultGenerator,
+    RandomTournamentConfig,
     RandomTournamentGenerator,
     TournamentManager,
 )
@@ -28,8 +29,11 @@ def run(
     log_directory: Path | None,
 ) -> Mapping[str, Evaluation]:
     """Compare the given engines in terms of optimality."""
-    tournament_generator = RandomTournamentGenerator(seed=seed, round_range=(20, 30))
+    config = RandomTournamentConfig()
+    tournament_generator = RandomTournamentGenerator(config=config, seed=seed)
+
     result_generator = RandomResultGenerator(seed=seed)
+
     tournament_manager = TournamentManager(
         tournament_generator=tournament_generator, result_generator=result_generator
     )
