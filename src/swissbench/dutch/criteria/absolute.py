@@ -1,16 +1,25 @@
+from trfparse import ForbiddenGroup
+
 from swissbench.common.pairing import Pairing
 from swissbench.common.stats import ColorPreferenceStrength
 from swissbench.dutch.stats import PlayerStats
 
 
-def c1(pair: Pairing[PlayerStats]) -> bool:
+def c1(pair: Pairing[PlayerStats], *, forbidden_groups: list[ForbiddenGroup]) -> bool:
     """
     Check whether the pair has not played previously.
 
     See the Basic Rules for Swiss, Article 2 (Two participants shall not play against
     each other more than once).
     """
-    return pair.black.number not in pair.white.opponents
+    white, black = pair.white.number, pair.black.number
+
+    if black in pair.white.opponents:
+        return False
+
+    return not any(
+        white in group.numbers and black in group.numbers for group in forbidden_groups
+    )
 
 
 def c2(bye_assignee: PlayerStats | None) -> bool:

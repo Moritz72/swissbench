@@ -1,6 +1,6 @@
 from enum import StrEnum
 
-from trfparse import Color
+from trfparse import Color, ForbiddenGroup
 
 from swissbench.common.evaluation import AttemptCount, Evaluation, compare_values
 from swissbench.common.pairing import Pairing, Pairings
@@ -118,13 +118,21 @@ def _evaluate_color(
 
 
 def _evaluate_absolute(
-    pairings: Pairings[PlayerStats], *, evaluation: Evaluation
+    pairings: Pairings[PlayerStats],
+    *,
+    forbidden_groups: list[ForbiddenGroup],
+    evaluation: Evaluation,
 ) -> None:
     """Evaluate the given pairings with respect to the absolute criteria."""
     for pair in pairings.pairs:
-        evaluation[Criterion.ABSOLUTE_C1].increment(absolute.c1(pair))
-        evaluation[Criterion.ABSOLUTE_C3].increment(absolute.c3(pair))
-    evaluation[Criterion.ABSOLUTE_C2].increment(absolute.c2(pairings.bye_assignee))
+        c1_evluation = absolute.c1(pair, forbidden_groups=forbidden_groups)
+        evaluation[Criterion.ABSOLUTE_C1].increment(c1_evluation)
+
+        c3_evaluation = absolute.c3(pair)
+        evaluation[Criterion.ABSOLUTE_C3].increment(c3_evaluation)
+
+    c2_evaluation = absolute.c2(pairings.bye_assignee)
+    evaluation[Criterion.ABSOLUTE_C2].increment(c2_evaluation)
 
 
 def _evaluate_completion(
@@ -263,6 +271,7 @@ def evaluate(
     }
 
     initial_color = trf.initial_color
+    forbidden_groups = trf.forbidden_groups or []
     stats = get_stats(trf)
     engine_pairings = {}
     missing_pairings = set()
@@ -284,7 +293,9 @@ def evaluate(
         evaluation = evaluations[engine]
         _evaluate_order(pairings, evaluation=evaluation)
         _evaluate_color(pairings, initial_color=initial_color, evaluation=evaluation)
-        _evaluate_absolute(pairings, evaluation=evaluation)
+        _evaluate_absolute(
+            pairings, evaluation=evaluation, forbidden_groups=forbidden_groups
+        )
         _evaluate_completion(pairings, trf=trf, evaluation=evaluation)
 
     engine_pairings = {

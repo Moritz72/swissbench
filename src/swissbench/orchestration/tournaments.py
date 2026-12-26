@@ -1,8 +1,18 @@
 import math
 import random
+from dataclasses import dataclass
 from typing import Protocol
 
-from trfparse import Bye, Color, Player, Result, RoundResult, Tournament
+from trfparse import (
+    Acceleration,
+    Bye,
+    Color,
+    ForbiddenGroup,
+    Player,
+    Result,
+    RoundResult,
+    Tournament,
+)
 
 from swissbench.common.pairing import Pairing, Pairings
 from swissbench.common.stats import get_round_points
@@ -97,28 +107,36 @@ class TournamentGenerator(Protocol):
         """Generate a tournament."""
 
 
+@dataclass(frozen=True, slots=True)
+class RandomTournamentConfig:
+    """Settings of the random tournament generator."""
+
+    player_range: tuple[int, int] = (20, 30)
+    round_range: tuple[int, int] = (5, 9)
+    rating_range: tuple[int, int] = (1400, 2500)
+    half_bye_rate: float = 0.0
+    zero_bye_rate: float = 0.0
+    acceleration_rate: float = 0.0
+    acceleration_choices: tuple[float, ...] = (0.5, 1.0)
+    forbidden_group_count_range: tuple[int, int] = (0, 0)
+    forbidden_group_size_range: tuple[int, int] = (2, 3)
+
+
 class RandomTournamentGenerator:
     """Generator for randomized tournaments."""
 
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         *,
-        player_range: tuple[int, int] = (20, 30),
-        round_range: tuple[int, int] = (5, 9),
-        rating_range: tuple[int, int] = (1400, 2500),
-        half_bye_rate: float = 0.0,
-        zero_by_rate: float = 0.0,
+        config: RandomTournamentConfig | None = None,
         seed: int | None = None,
     ) -> None:
         """Initialize the instance."""
-        self._player_range = player_range
-        self._round_range = round_range
-        self._rating_range = rating_range
-        self._half_bye_rate = half_bye_rate
-        self._zero_by_rate = zero_by_rate
+        self._config = config or RandomTournamentConfig()
         self._rng = random.Random(seed)  # noqa: S311
 
-    def _get_player(self, number: int, rating: int) -> Player:
+    @staticmethod
+    def _get_player(number: int, rating: int) -> Player:
         """Return a player with a given rating."""
         return Player(
             number=number,
@@ -127,15 +145,16 @@ class RandomTournamentGenerator:
         )
 
     def _get_bye(self, number: int, round_number: int) -> Bye | None:
+        """Decide if the given player receives a bye in the given round."""
         roll = self._rng.random()
 
-        if roll < self._half_bye_rate:
+        if roll < self._config.half_bye_rate:
             return Bye(
                 number=number,
                 round_number=round_number,
                 result=Result.HALF_POINT_BYE,
             )
-        if roll < self._half_bye_rate + self._zero_by_rate:
+        if roll < self._config.half_bye_rate + self._config.zero_bye_rate:
             return Bye(
                 number=number,
                 round_number=round_number,
@@ -143,17 +162,50 @@ class RandomTournamentGenerator:
             )
         return None
 
+    def _get_acceleration(self, number: int, round_number: int) -> Acceleration | None:
+        """Decide if the given player receives an acceleration in the given round."""
+        roll = self._rng.random()
+
+        if roll < self._config.half_bye_rate:
+            return Acceleration(
+                number=number,
+                round_number=round_number,
+                points=self._rng.choice(self._config.acceleration_choices),
+            )
+        return None
+
+    def _get_forbidden_groups(self, players: list[Player]) -> list[ForbiddenGroup]:
+        """Return random disjoint groups of players, forbidden for all rounds."""
+        numbers = [player.number for player in players]
+        self._rng.shuffle(numbers)
+
+        groups = []
+        count = self._rng.randint(*self._config.forbidden_group_count_range)
+
+        for _ in range(count):
+            size = self._rng.randint(*self._config.forbidden_group_size_range)
+            if size > len(numbers):
+                break
+
+            members, numbers = numbers[:size], numbers[size:]
+            groups.append(ForbiddenGroup(numbers=tuple(sorted(members))))
+
+        return groups
+
     def __call__(self) -> Trf:
         """Generate a tournament."""
         initial_color = Color.WHITE if self._rng.random() < 1 / 2 else Color.BLACK
-        player_count = self._rng.randint(*self._player_range)
-        rounds = self._rng.randint(*self._round_range)
+        player_count = self._rng.randint(*self._config.player_range)
+        rounds = self._rng.randint(*self._config.round_range)
 
-        ratings = [self._rng.randint(*self._rating_range) for _ in range(player_count)]
+        ratings = [
+            self._rng.randint(*self._config.rating_range) for _ in range(player_count)
+        ]
         ratings.sort(reverse=True)
         players = [self._get_player(i + 1, rating) for i, rating in enumerate(ratings)]
 
         byes = []
+        accelerations = []
 
         for player in players:
             for i in range(rounds):
@@ -161,8 +213,19 @@ class RandomTournamentGenerator:
                 if bye is not None:
                     byes.append(bye)
 
+                acceleration = self._get_acceleration(player.number, i + 1)
+                if acceleration is not None:
+                    accelerations.append(acceleration)
+
+        forbidden_groups = self._get_forbidden_groups(players)
+
         trf = Tournament(
-            initial_color=initial_color, rounds=rounds, players=players, byes=byes
+            initial_color=initial_color,
+            rounds=rounds,
+            players=players,
+            byes=byes,
+            accelerations=accelerations,
+            forbidden_groups=forbidden_groups,
         )
 
         if not has_required_values(trf):
