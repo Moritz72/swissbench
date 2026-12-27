@@ -101,7 +101,7 @@ class BbpPairingsEngine(CliEngineWrapper):
     _NO_LEGAL_PAIRINGS_CODE = 1
 
 
-class ChesspairingDutchEngine(CliEngineWrapper):
+class ChesspairingEngine(CliEngineWrapper):
     """Engine wrapper for chesspairing."""
 
     name = "chesspairing"
@@ -117,7 +117,7 @@ class ChesspairingDutchEngine(CliEngineWrapper):
     _NO_LEGAL_PAIRINGS_CODE = 1
 
 
-class Py4SwissDutchEngine(CliEngineWrapper):
+class Py4SwissEngine(CliEngineWrapper):
     """Engine wrapper for py4swiss."""
 
     name = "py4swiss"

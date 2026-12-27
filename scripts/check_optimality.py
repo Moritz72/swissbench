@@ -8,15 +8,14 @@ from swissbench.dubov.evaluation import evaluate as evaluate_dubov
 from swissbench.dutch.evaluation import evaluate as evaluate_dutch
 from swissbench.orchestration.engines import (
     BbpPairingsEngine,
-    ChesspairingDutchEngine,
+    ChesspairingEngine,
     EngineWrapper,
-    Py4SwissDutchEngine,
+    Py4SwissEngine,
 )
 from swissbench.orchestration.logging import FileFailureLogger
 from swissbench.orchestration.testing import check_optimality
 from swissbench.orchestration.tournaments import (
     RandomResultGenerator,
-    RandomTournamentConfig,
     RandomTournamentGenerator,
     TournamentManager,
 )
@@ -24,7 +23,7 @@ from swissbench.orchestration.tournaments import (
 
 def _get_engines(method: str) -> list[EngineWrapper]:
     """Return the engines for the given method."""
-    engines_classes = (BbpPairingsEngine, ChesspairingDutchEngine, Py4SwissDutchEngine)
+    engines_classes = (BbpPairingsEngine, ChesspairingEngine, Py4SwissEngine)
     return [
         engine_class(method)
         for engine_class in engines_classes
@@ -41,9 +40,7 @@ def _run(
     log_directory: Path | None,
 ) -> Mapping[str, Evaluation]:
     """Compare the given engines in terms of optimality."""
-    config = RandomTournamentConfig()
-    tournament_generator = RandomTournamentGenerator(config=config, seed=seed)
-
+    tournament_generator = RandomTournamentGenerator(seed=seed)
     result_generator = RandomResultGenerator(seed=seed)
 
     tournament_manager = TournamentManager(
