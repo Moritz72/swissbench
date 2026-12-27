@@ -173,7 +173,7 @@ class RandomTournamentGenerator:
         """Decide if the given player receives an acceleration in the given round."""
         roll = self._rng.random()
 
-        if roll < self.config.half_bye_rate:
+        if roll < self.config.acceleration_rate:
             return Acceleration(
                 number=number,
                 round_number=round_number,
