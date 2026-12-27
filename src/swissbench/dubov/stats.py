@@ -40,7 +40,7 @@ def _get_floats(
     player_point_list = points_list_dict[player.number]
 
     for i, round_result in enumerate(player.rounds):
-        if round_result.result not in PLAYED_RESULTS:
+        if round_result.opponent == 0:
             current_upfloat = False
             continue
 

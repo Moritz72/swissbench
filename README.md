@@ -70,7 +70,7 @@ The [FIDE Dutch System][FIDE Dutch System] (effective from 1 February 2026)
 - `D3-1`-`D3-4`: Homogeneous S1 ↔ S2 Exchange (4.3.2, 1-4)
 - `D4`: Homogeneous S2 Transposition (4.2.2)
 - `E`: Color Criteria (5.2.1 - 5.2.5)
-- `M`: Missing Pairing (in situation where a legal pairing does exist)
+- `M`: Missing Pairing (in situations where a legal pairing does exist)
 - `N`: Not To Pair (e.g. pairing players that have a bye)
 - `O`: Order (by higher score, then lower score, then lower starting number)
 
@@ -89,7 +89,7 @@ The [FIDE Dubov System][FIDE Dubov System] (effective from 1 February 2026)
 - `D3`: G2 Shifts (3.2.4.2)
 - `D4`: G2 Sorting (3.2.6)
 - `E`: Color Criteria (5.2.1 - 5.2.5)
-- `M`: Missing Pairing (in situation where a legal pairing does exist)
+- `M`: Missing Pairing (in situations where a legal pairing does exist)
 - `N`: Not To Pair (e.g. pairing players that have a bye)
 - `O`: Order (by higher score, then lower score, then lower starting number)
 
@@ -106,7 +106,11 @@ To do
 Running
 
 ```bash
-python -m scripts.check_optimality -m dutch -n 100 -s 0 -l logs
+python -m scripts.check_optimality \
+  --method dutch \
+  --tournaments 100 \
+  --seed 0 \
+  --log-directory logs
 ```
 
 will compare pairing engines in the Dutch system on 100 tournaments of varying

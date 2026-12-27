@@ -19,11 +19,11 @@ class EngineWrapper(ABC):
     """Wrapper for a pairing engine."""
 
     name: str
-    _methods: frozenset[str]
+    methods: frozenset[str]
 
     def __init__(self, method: str) -> None:
         """Initialize the instance."""
-        if method not in self._methods:
+        if method not in self.methods:
             error_message = f"Unsupported method: {method} for {type(self).__name__}"
             raise ValueError(error_message)
         self._method = method
@@ -90,7 +90,7 @@ class BbpPairingsEngine(CliEngineWrapper):
     """Engine wrapper for bbpPairings."""
 
     name = "bbpPairings"
-    _methods = frozenset({"dutch"})
+    methods = frozenset({"dutch"})
     _COMMAND_TEMPLATE = (
         "bbpPairings",
         "--dutch",
@@ -105,7 +105,7 @@ class ChesspairingDutchEngine(CliEngineWrapper):
     """Engine wrapper for chesspairing."""
 
     name = "chesspairing"
-    _methods = frozenset({"dutch", "dubov", "burstein"})
+    methods = frozenset({"dutch", "dubov", "burstein"})
     _COMMAND_TEMPLATE = (
         "chesspairing",
         "pair",
@@ -121,7 +121,7 @@ class Py4SwissDutchEngine(CliEngineWrapper):
     """Engine wrapper for py4swiss."""
 
     name = "py4swiss"
-    _methods = frozenset({"dutch", "dubov", "burstein"})
+    methods = frozenset({"dutch", "dubov", "burstein"})
     _COMMAND_TEMPLATE = (
         "py4swiss",
         "-e",

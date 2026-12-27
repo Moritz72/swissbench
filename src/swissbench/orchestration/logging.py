@@ -26,7 +26,7 @@ class FailureLogger(Protocol):
 class FileFailureLogger(FailureLogger):
     """Record the TRF files of non-perfect engines with failed criterion."""
 
-    def __init__(self, directory: Path, *, limit: int = 10) -> None:
+    def __init__(self, directory: Path, *, limit: int = 5) -> None:
         """Initialize the instance."""
         self._directory = directory
         self._limit = limit

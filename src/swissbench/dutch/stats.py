@@ -54,6 +54,9 @@ def _get_floats(
     player_point_list = points_list_dict[player.number]
     round_result = player.rounds[round_number]
 
+    if round_result.result == Result.PAIRING_ALLOCATED_BYE:
+        return Float.DOWN
+
     if round_result.result not in PLAYED_RESULTS:
         points = get_round_points(trf, round_result)
         white_loss = RoundResult(opponent=0, color=Color.WHITE, result=Result.LOSS)

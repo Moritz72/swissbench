@@ -7,9 +7,10 @@ from swissbench.common.evaluation import Evaluation, Evaluator
 from swissbench.dubov.evaluation import evaluate as evaluate_dubov
 from swissbench.dutch.evaluation import evaluate as evaluate_dutch
 from swissbench.orchestration.engines import (
+    BbpPairingsEngine,
     ChesspairingDutchEngine,
     EngineWrapper,
-    Py4SwissDutchEngine, BbpPairingsEngine,
+    Py4SwissDutchEngine,
 )
 from swissbench.orchestration.logging import FileFailureLogger
 from swissbench.orchestration.testing import check_optimality
@@ -23,16 +24,12 @@ from swissbench.orchestration.tournaments import (
 
 def _get_engines(method: str) -> list[EngineWrapper]:
     """Return the engines for the given method."""
-    engines = []
     engines_classes = (BbpPairingsEngine, ChesspairingDutchEngine, Py4SwissDutchEngine)
-
-    for engine_class in engines_classes:
-        try:
-            engines.append(engine_class(method))
-        except ValueError:
-            pass
-
-    return engines
+    return [
+        engine_class(method)
+        for engine_class in engines_classes
+        if method in engine_class.methods
+    ]
 
 
 def _run(

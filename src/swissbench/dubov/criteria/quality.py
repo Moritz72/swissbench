@@ -42,10 +42,13 @@ def c6(pairs: list[Pairing[PlayerStats]], *, state: TournamentState) -> tuple[in
     )
     return tuple(
         sorted(
-            -state.score_dict[player.points_with_acceleration]
-            for pair in pairs
-            for player in pair
-            if player.points_with_acceleration != max_score
+            (
+                -state.score_dict[player.points_with_acceleration]
+                for pair in pairs
+                for player in pair
+                if player.points_with_acceleration != max_score
+            ),
+            reverse=True,
         )
     )
 

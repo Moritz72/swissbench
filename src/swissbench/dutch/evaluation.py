@@ -285,15 +285,18 @@ def evaluate(
         if _is_legal_pairing(evaluations[engine])
     }
 
+    if len(engine_pairings) == 0:
+        return evaluations
+
+    for engine in numbered_pairings:
+        success = engine not in missing_pairings
+        evaluations[engine][Criterion.MISSING_PAIRING].increment(success=success)
+
     _evaluate_bye(engine_pairings, evaluations=evaluations)
 
     brackets_lists = {
         engine: get_brackets(pairings) for engine, pairings in engine_pairings.items()
     }
-
-    for engine in brackets_lists:
-        success = engine not in missing_pairings
-        evaluations[engine][Criterion.MISSING_PAIRING].increment(success=success)
 
     _loop_brackets(brackets_lists, evaluations=evaluations)
 

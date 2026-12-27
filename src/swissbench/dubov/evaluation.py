@@ -46,8 +46,8 @@ class Criterion(StrEnum):
 
 _BYE_FUNCTIONS = {
     Criterion.BYE_B1: bye.b1,
-    Criterion.BYE_B1: bye.b2,
-    Criterion.BYE_B1: bye.b3,
+    Criterion.BYE_B2: bye.b2,
+    Criterion.BYE_B3: bye.b3,
 }
 _QUALITY_FUNCTIONS = {
     Criterion.QUALITY_C5: quality.c5,
@@ -177,8 +177,10 @@ def _evaluate_permutation(
     evaluations: dict[str, Evaluation],
 ) -> None:
     """Evaluate the given brackets with respect to permutation criteria."""
-    upfloater_transpo = {
-        engine: permutation.upfloater_transposition(pairs_lists[i], pairs_lists[i:])
+    upfloater_transposition = {
+        engine: permutation.upfloater_transposition(
+            pairs_lists[i], pairs_lists[i + 1 :]
+        )
         for engine, pairs_lists in pairs_lists_dict.items()
     }
 
@@ -191,7 +193,7 @@ def _evaluate_permutation(
     t2_transposition = {engine: value[2] for engine, value in values.items()}
 
     values_tuple = (
-        (Criterion.UPFLOATER_TRANSPOSITION, upfloater_transpo),
+        (Criterion.UPFLOATER_TRANSPOSITION, upfloater_transposition),
         (Criterion.G1_SHIFTS, g1_shifts),
         (Criterion.G2_SHIFTS, g2_shifts),
         (Criterion.T2_TRANSPOSITION, t2_transposition),
@@ -285,7 +287,10 @@ def evaluate(
         if _is_legal_pairing(evaluations[engine])
     }
 
-    for engine in engine_pairings:
+    if len(engine_pairings) == 0:
+        return evaluations
+
+    for engine in numbered_pairings:
         success = engine not in missing_pairings
         evaluations[engine][Criterion.MISSING_PAIRING].increment(success=success)
 
