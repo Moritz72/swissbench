@@ -26,7 +26,7 @@ class FailureLogger(Protocol):
 class FileFailureLogger(FailureLogger):
     """Record the TRF files of non-perfect engines with failed criterion."""
 
-    def __init__(self, directory: Path, *, limit: int = 10) -> None:
+    def __init__(self, directory: Path, *, limit: int = 5) -> None:
         """Initialize the instance."""
         self._directory = directory
         self._limit = limit
@@ -44,16 +44,13 @@ class FileFailureLogger(FailureLogger):
         evaluation: Mapping[str, AttemptCount],
     ) -> None:
         """Save the TRF to a file with an indication of the failed criterion."""
-        failures = (
+        failures = [
             criterion
             for criterion, count in evaluation.items()
             if not count.perfect and self._counts[engine, criterion] < self._limit
-        )
-        failure = next(failures, None)
+        ]
 
-        if failure is None:
-            return
-
-        name = f"{prefix}_{engine}_{failure}.trf"
-        trfparse.dump(trf, self._directory / name)  # ty: ignore[invalid-argument-type]
-        self._counts[engine, failure] += 1
+        for failure in failures:
+            name = f"{prefix}_{engine}_{failure}.trf"
+            trfparse.dump(trf, self._directory / name)  # ty: ignore[invalid-argument-type]
+            self._counts[engine, failure] += 1

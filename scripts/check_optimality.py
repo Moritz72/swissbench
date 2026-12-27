@@ -3,8 +3,9 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from scripts.draw_table import get_markdown_table
-from swissbench.common.evaluation import Evaluation
-from swissbench.dutch.evaluation import evaluate
+from swissbench.common.evaluation import Evaluation, Evaluator
+from swissbench.dubov.evaluation import evaluate as evaluate_dubov
+from swissbench.dutch.evaluation import evaluate as evaluate_dutch
 from swissbench.orchestration.engines import (
     BbpPairingsEngine,
     ChesspairingDutchEngine,
@@ -21,7 +22,18 @@ from swissbench.orchestration.tournaments import (
 )
 
 
-def run(
+def _get_engines(method: str) -> list[EngineWrapper]:
+    """Return the engines for the given method."""
+    engines_classes = (BbpPairingsEngine, ChesspairingDutchEngine, Py4SwissDutchEngine)
+    return [
+        engine_class(method)
+        for engine_class in engines_classes
+        if method in engine_class.methods
+    ]
+
+
+def _run(
+    evaluator: Evaluator,
     engines: Sequence[EngineWrapper],
     *,
     tournaments: int,
@@ -44,7 +56,7 @@ def run(
         failure_logger = None
 
     return check_optimality(
-        evaluate,
+        evaluator,
         engines,
         tournament_manager=tournament_manager,
         tournaments=tournaments,
@@ -54,16 +66,25 @@ def run(
 
 
 if __name__ == "__main__":
-    engines = [BbpPairingsEngine(), ChesspairingDutchEngine(), Py4SwissDutchEngine()]
-
     parser = ArgumentParser()
+    parser.add_argument("-m", "--method", type=str, default="dutch")
     parser.add_argument("-n", "--tournaments", type=int, default=100)
     parser.add_argument("-s", "--seed", type=int)
     parser.add_argument("-l", "--log-directory", type=Path)
     args = parser.parse_args()
 
-    evaluations = run(
-        engines,
+    match args.method:
+        case "dutch":
+            evaluator = evaluate_dutch
+        case "dubov":
+            evaluator = evaluate_dubov
+        case _:
+            error_message = "Invalid method"
+            raise ValueError(error_message)
+
+    evaluations = _run(
+        evaluator,
+        _get_engines(args.method),
         tournaments=args.tournaments,
         seed=args.seed,
         log_directory=args.log_directory,

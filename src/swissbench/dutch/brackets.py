@@ -20,7 +20,7 @@ class Bracket:
 
     @property
     def score_dict(self) -> dict[int, int]:
-        """Return the sorted score index dictionary."""
+        """Return the sorted score index mapping."""
         scores = sorted(
             {player.points_with_acceleration for player in self.paired + self.unpaired}
         )
@@ -41,16 +41,16 @@ def _pair_score(pairing: Pairing[PlayerStats]) -> int:
 def get_brackets(pairings: Pairings[PlayerStats]) -> list[Bracket]:
     """Reconstruct the brackets from the given pairings."""
     bye_assignee = pairings.bye_assignee
-    all_players = [player for pair in pairings.pairs for player in pair]
     brackets = []
     downfloats = []
 
     if bye_assignee is not None:
         brackets.append(Bracket(score=-1, paired=[], unpaired=[bye_assignee], pairs=[]))
         downfloats.append(bye_assignee)
-        all_players.append(bye_assignee)
 
-    for score in sorted({player.points_with_acceleration for player in all_players}):
+    scores = sorted({player.points_with_acceleration for player in pairings.players})
+
+    for score in scores:
         pairs = [pair for pair in pairings.pairs if _pair_score(pair) == score]
         players = [player for pair in pairs for player in pair]
         downfloats = [

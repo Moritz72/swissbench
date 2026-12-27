@@ -3,7 +3,8 @@ from enum import StrEnum
 from trfparse import Color, ForbiddenGroup
 
 from swissbench.common.evaluation import AttemptCount, Evaluation, compare_values
-from swissbench.common.pairing import Pairing, Pairings
+from swissbench.common.pairing import Pairings
+from swissbench.common.stats import get_pair_score
 from swissbench.common.trf import Trf
 from swissbench.dutch.brackets import Bracket, get_brackets
 from swissbench.dutch.criteria import (
@@ -74,29 +75,9 @@ _QUALITY_FUNCTIONS = {
 }
 
 
-def _get_pair_score(pair: Pairing[PlayerStats]) -> tuple[int, int, int]:
-    """Return a score for a pair of players for purpose of sorting the round pairing."""
-    # FIDE handbook: "C.04.2 | 3 Pairing, Colour and Publishing Rules | 3.6"
-    # After a pairing is complete, sort the pairs before publishing them. The
-    # recommended sorting criteria are (with descending priority):
-    # 3.6.1 the highest score of the higher ranked participant of the involved pairs;
-    # 3.6.2 the highest sum of the scores of both participants of the involved pairs;
-    # 3.6.3 the smallest TPN of the higher ranked participant of the involved pairs.
-
-    # Note that for some reason, here, "score" and "ranked" uses the points without
-    # acceleration while in all other cases the points with acceleration are used.
-
-    white_score = (pair.white.points, -pair.white.number)
-    black_score = (pair.black.points, -pair.black.number)
-
-    if black_score > white_score:
-        return pair.black.points, pair.white.points, -pair.black.number
-    return pair.white.points, pair.black.points, -pair.white.number
-
-
 def _evaluate_order(pairings: Pairings[PlayerStats], *, evaluation: Evaluation) -> None:
     """Evaluate the given pairings with respect its ordering."""
-    sorted_pairs = sorted(pairings.pairs, key=_get_pair_score, reverse=True)
+    sorted_pairs = sorted(pairings.pairs, key=get_pair_score, reverse=True)
     evaluation[Criterion.ORDER].increment(pairings.pairs == sorted_pairs)
 
 
@@ -304,15 +285,18 @@ def evaluate(
         if _is_legal_pairing(evaluations[engine])
     }
 
+    if len(engine_pairings) == 0:
+        return evaluations
+
+    for engine in numbered_pairings:
+        success = engine not in missing_pairings
+        evaluations[engine][Criterion.MISSING_PAIRING].increment(success=success)
+
     _evaluate_bye(engine_pairings, evaluations=evaluations)
 
     brackets_lists = {
         engine: get_brackets(pairings) for engine, pairings in engine_pairings.items()
     }
-
-    if len(brackets_lists) > 0:
-        for engine in missing_pairings:
-            evaluations[engine][Criterion.MISSING_PAIRING].increment(success=False)
 
     _loop_brackets(brackets_lists, evaluations=evaluations)
 
