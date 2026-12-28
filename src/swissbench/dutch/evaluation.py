@@ -295,7 +295,9 @@ def evaluate(
     _evaluate_bye(engine_pairings, evaluations=evaluations)
 
     brackets_lists = {
-        engine: get_brackets(pairings) for engine, pairings in engine_pairings.items()
+        engine: get_brackets(pairings)
+        for engine, pairings in engine_pairings.items()
+        if evaluations[engine][Criterion.BYE_C5].perfect
     }
 
     _loop_brackets(brackets_lists, evaluations=evaluations)

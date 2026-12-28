@@ -263,6 +263,7 @@ class TournamentManager:
     def add(self, pairings: Pairings[int]) -> Trf:
         """Add results for the given pairings to the current tournament."""
         players = {player.number: player for player in self._trf.players}
+        round_number = max(len(player.rounds) for player in players.values()) + 1
         results = {}
 
         for pair in pairings.pairs:
@@ -274,9 +275,15 @@ class TournamentManager:
             results[pair.black] = RoundResult(
                 opponent=pair.white, color=Color.BLACK, result=result.black
             )
+
         if pairings.bye_assignee is not None:
             result = Result.PAIRING_ALLOCATED_BYE
             results[pairings.bye_assignee] = RoundResult(result=result)
+
+        for bye in self._trf.byes:
+            if bye.round_number != round_number:
+                continue
+            results[bye.number] = RoundResult(result=bye.result)
 
         for number, result in results.items():
             player = players[number]
