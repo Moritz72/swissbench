@@ -1,6 +1,6 @@
 [project]
 name = "swissbench"
-version = "0.2.2"
+version = "0.2.3"
 description = "Comparison between FIDE Swiss System implementations"
 readme = "README.md"
 authors = [{ name = "Moritz Eckert", email = "MoritzEckert@web.de" }]
