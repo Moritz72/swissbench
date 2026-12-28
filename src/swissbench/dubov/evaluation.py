@@ -112,7 +112,7 @@ def _evaluate_bye(
     *,
     evaluations: dict[str, Evaluation],
 ) -> None:
-    """Evaluate the given pairings with respect to the PAB criterion."""
+    """Evaluate the given pairings with respect to the bye criteria."""
     bye_assignees = {
         engine: pairings.bye_assignee for engine, pairings in pairings.items()
     }
@@ -142,11 +142,7 @@ def _is_legal_pairing(evaluation: Evaluation) -> bool:
 
 def _has_optimal_bye(evaluation: Evaluation) -> bool:
     """Check whether the pairings chose the best bye assignee."""
-    criteria = (
-        Criterion.BYE_B1,
-        Criterion.BYE_B2,
-        Criterion.BYE_B3,
-    )
+    criteria = (Criterion.BYE_B1, Criterion.BYE_B2, Criterion.BYE_B3)
     return all(evaluation[criterion].perfect for criterion in criteria)
 
 

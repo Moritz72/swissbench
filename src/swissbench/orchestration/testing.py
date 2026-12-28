@@ -95,8 +95,9 @@ def check_optimality(  # noqa: PLR0913
 
         for i in range(tournaments):
             trf = tournament_manager.new()
+            round_number = max(len(player.rounds) for player in trf.players)
 
-            for j in range(trf.rounds):
+            for j in range(round_number, trf.rounds):
                 trfparse.dump(trf, trf_file)  # ty: ignore[invalid-argument-type]
                 engine_results = executor.run(trf_file)
 

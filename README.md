@@ -99,7 +99,20 @@ The [FIDE Dubov System][FIDE Dubov System] (effective from 1 February 2026)
 
 ### FIDE Burstein System
 
-To do
+The [FIDE Burstein System][FIDE Burstein System]
+(effective from 1 February 2026)
+
+- `B1`-`B3`: Bye Criteria (3.1.3 - 3.1.5)
+- `C1`-`C8`: Absolute, Completion, and Quality Criteria (2.1 - 2.3)
+- `D`: Transposition (4.3)
+- `E`: Color Criteria (5.2.1 - 5.2.5)
+- `M`: Missing Pairing (in situations where a legal pairing does exist)
+- `N`: Not To Pair (e.g. pairing players that have a bye)
+- `O`: Order (by higher score, then lower score, then lower starting number)
+
+`B1`-`B3`, `C5`-`C8`, `D`, and `M` are comparative, all others objective.
+
+[FIDE Burstein System]: https://handbook.fide.com/chapter/C040402202602
 
 ## Usage
 
