@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Self, override
 
-from trfparse import Color, Result, RoundResult
+from trfparse import Color, Player, Result, RoundResult
 
 from swissbench.common.stats import (
     PLAYED_RESULTS,
@@ -44,71 +44,79 @@ class PlayerStats(PlayerStatsBase):
         return own_score < other_score
 
 
-def _get_buchholz_dict(trf: Trf) -> dict[int, int]:
-    """Return a map from starting number to the Buchholz of all players."""
-    points_dict = {player.number: round(player.points * 10) for player in trf.players}
-    buchholz_dict = {}
+def _get_player_points(trf: Trf, player: Player, round_number: int) -> int:
+    """Return the score of the given player for purpose of calculating tiebreaks."""
+    points = 0
+    zero_byes = True
+    white_draw = RoundResult(opponent=0, color=Color.WHITE, result=Result.DRAW)
+    draw_points = get_round_points(trf, white_draw)
 
     # FIDE handbook: "1.7 Opposition Evaluation | 1.7.2 Common Rules | 3."
     # Exception: if a player has a series of consecutive zero-point-byes up to the
     # current round, each of the ones gathered in previous rounds, for the benefit of
     # the player's actual over-the-board opponents, is considered as a draw.
 
-    white_draw = RoundResult(opponent=0, color=Color.WHITE, result=Result.DRAW)
-    draw_points = get_round_points(trf, white_draw)
-    for player in trf.players:
-        if all(
-            round_result.result == Result.ZERO_POINT_BYE
-            for round_result in player.rounds
-        ):
-            points_dict[player.number] = draw_points * len(player.rounds)
+    for round_result in reversed(player.rounds[:round_number]):
+        if round_result.result is None:
+            continue
 
+        if zero_byes and round_result.result == Result.ZERO_POINT_BYE:
+            points += draw_points
+        else:
+            points += get_round_points(trf, round_result)
+            zero_byes = False
+
+    return points
+
+
+def _get_buchholz_points(player: Player, points_dict: dict[int, int]) -> int:
+    """Return the Buchholz score of the given player."""
     # FIDE handbook: "1.7 Opposition Evaluation | 1.7.1 Sorting Methods | 1. Buchholz"
     # It is the sum of the (current) scores of the opponents the player met.
-
-    for player in trf.players:
-        scores = [
-            points_dict[round_result.opponent]
-            if round_result.result in PLAYED_RESULTS
-            else points_dict[player.number]
-            for round_result in player.rounds
-        ]
-        buchholz_dict[player.number] = sum(scores)
-
-    return buchholz_dict
+    return sum(
+        points_dict[round_result.opponent]
+        if round_result.result in PLAYED_RESULTS
+        else points_dict[player.number]
+        for round_result in player.rounds
+    )
 
 
-def _get_sonneborn_berger_dict(trf: Trf) -> dict[int, int]:
-    """Return a map from starting number to the Sonneborn Berger of all players."""
-    points_dict = {player.number: round(player.points * 10) for player in trf.players}
-    sonneborn_berger_dict = {}
-
+def _get_sonneborn_berger_points(
+    trf: Trf, player: Player, points_dict: dict[int, int]
+) -> int:
+    """Return Sonneborn Berger score of the given player."""
     # 1.7 Opposition Evaluation | 1.7.1  Sorting Methods | 1. Sonneborn-Berger
     # It is the sum of the products given by the points the player earned against each
     # opponent times the (current) scores of that opponent.
-
-    for player in trf.players:
-        scores = [
-            points_dict[round_result.opponent]
-            if round_result.result in PLAYED_RESULTS
-            else points_dict[player.number]
-            for round_result in player.rounds
-        ]
-        multiplied_scores = [
-            score * get_round_points(trf, round_result)
-            for score, round_result in zip(scores, player.rounds, strict=True)
-        ]
-        sonneborn_berger_dict[player.number] = sum(multiplied_scores)
-
-    return sonneborn_berger_dict
+    scores = (
+        points_dict[round_result.opponent]
+        if round_result.result in PLAYED_RESULTS
+        else points_dict[player.number]
+        for round_result in player.rounds
+    )
+    return sum(
+        score * get_round_points(trf, round_result)
+        for score, round_result in zip(scores, player.rounds, strict=True)
+    )
 
 
 def get_stats(trf: Trf) -> dict[int, PlayerStats]:
     """Return player related stats for all players keyed by starting number."""
     stats_by_number = {}
 
-    buchholz_dict = _get_buchholz_dict(trf)
-    sonneborn_berger_dict = _get_sonneborn_berger_dict(trf)
+    round_number = min(len(player.rounds) for player in trf.players)
+    points_dict = {
+        player.number: _get_player_points(trf, player, round_number)
+        for player in trf.players
+    }
+    buchholz_dict = {
+        player.number: _get_buchholz_points(player, points_dict)
+        for player in trf.players
+    }
+    sonneborn_berger_dict = {
+        player.number: _get_sonneborn_berger_points(trf, player, points_dict)
+        for player in trf.players
+    }
 
     # Assume a regular win with white as the best result
     white_win = RoundResult(opponent=0, color=Color.WHITE, result=Result.WIN)

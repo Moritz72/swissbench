@@ -2,7 +2,6 @@ from typing import Protocol
 
 from swissbench.burstein.brackets import Bracket
 from swissbench.common.evaluation import Comparable
-from swissbench.common.stats import ColorPreferenceSide
 
 
 class QualityCriterion(Protocol):
@@ -55,7 +54,6 @@ def c8(i: int, *, brackets: list[Bracket]) -> int:
     Minimise the number of players who do not get their colour preference.
     """
     return sum(
-        int(white.color_preference.side == ColorPreferenceSide.BLACK)
-        + int(black.color_preference.side == ColorPreferenceSide.WHITE)
+        white.color_preference.side.conflicts(black.color_preference.side)
         for white, black in brackets[i].pairs
     )

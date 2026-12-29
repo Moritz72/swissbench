@@ -3,7 +3,6 @@ from typing import Protocol
 
 from swissbench.common.evaluation import Comparable
 from swissbench.common.pairing import Pairing
-from swissbench.common.stats import ColorPreferenceSide
 from swissbench.dubov.brackets import TournamentState
 from swissbench.dubov.stats import PlayerStats
 
@@ -64,8 +63,7 @@ def c7(
     Minimise the number of players who do not get their colour preference.
     """
     return sum(
-        int(white.color_preference.side == ColorPreferenceSide.BLACK)
-        + int(black.color_preference.side == ColorPreferenceSide.WHITE)
+        white.color_preference.side.conflicts(black.color_preference.side)
         for white, black in pairs
     )
 
