@@ -16,7 +16,7 @@ from swissbench.orchestration.engines import (
 from swissbench.orchestration.logging import FileFailureLogger
 from swissbench.orchestration.testing import check_optimality
 from swissbench.orchestration.tournaments import (
-    RandomPairingGenerator,
+    EnginePairingGenerator,
     RandomResultGenerator,
     RandomTournamentGenerator,
     TournamentManager,
@@ -44,22 +44,23 @@ def _run(
     log_directory: Path | None,
 ) -> Mapping[str, Evaluation]:
     """Compare the given engines in terms of optimality."""
+    seeding_round_setter = no_seeding
+    pairing_generator = None
+
     match method:
         case "dutch":
             evaluator = evaluate_dutch
-            seeding_round_setter = no_seeding
         case "dubov":
             evaluator = evaluate_dubov
-            seeding_round_setter = no_seeding
         case "burstein":
             evaluator = evaluate_burstein
             seeding_round_setter = burstein_seeding
+            pairing_generator = EnginePairingGenerator(Py4SwissEngine("dutch"))
         case _:
             error_message = "Invalid method"
             raise ValueError(error_message)
 
     tournament_generator = RandomTournamentGenerator(seed=seed)
-    pairing_generator = RandomPairingGenerator(seed=seed)
     result_generator = RandomResultGenerator(seed=seed)
 
     tournament_manager = TournamentManager(

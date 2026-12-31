@@ -15,7 +15,7 @@ class TournamentState:
 
 
 def _pair_score(pairing: Pairing[PlayerStats]) -> int:
-    """Return the minimum points of the given pair."""
+    """Return the maximum points of the given pair."""
     return max(
         pairing.white.points_with_acceleration, pairing.black.points_with_acceleration
     )

@@ -76,7 +76,7 @@ def _get_buchholz_points(player: Player, points_dict: dict[int, int]) -> int:
     return sum(
         points_dict[round_result.opponent]
         if round_result.result in PLAYED_RESULTS
-        else points_dict[player.number]
+        else round(player.points * 10)
         for round_result in player.rounds
     )
 
@@ -91,7 +91,7 @@ def _get_sonneborn_berger_points(
     scores = (
         points_dict[round_result.opponent]
         if round_result.result in PLAYED_RESULTS
-        else points_dict[player.number]
+        else round(player.points * 10)
         for round_result in player.rounds
     )
     return sum(

@@ -300,8 +300,10 @@ def evaluate(
 
     current_round = min(len(player.rounds) for player in trf.players)
     scores = sorted(
-        player.points_with_acceleration
-        for player in next(iter(engine_pairings.values())).players
+        {
+            player.points_with_acceleration
+            for player in next(iter(engine_pairings.values())).players
+        }
     )
 
     state = TournamentState(
