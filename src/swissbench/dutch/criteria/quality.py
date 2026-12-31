@@ -1,7 +1,7 @@
 from typing import Protocol
 
 from swissbench.common.evaluation import Comparable
-from swissbench.common.stats import ColorPreferenceSide, ColorPreferenceStrength, Float
+from swissbench.common.stats import ColorPreferenceStrength, Float
 from swissbench.dutch.brackets import Bracket
 
 
@@ -71,7 +71,10 @@ def c10(i: int, *, brackets: list[Bracket]) -> int:
     difference higher than +2 or lower than -2.
     """
     return sum(
-        int(white.color_difference > 1) + int(black.color_difference < -1)
+        min(
+            int(white.color_difference > 1) + int(black.color_difference < -1),
+            int(black.color_difference > 1) + int(white.color_difference < -1),
+        )
         for white, black in brackets[i].pairs
         if white.topscorer or black.topscorer
     )
@@ -85,8 +88,14 @@ def c11(i: int, *, brackets: list[Bracket]) -> int:
     three times in a row.
     """
     return sum(
-        int(white.color_double and white.colors[-1])
-        + int(black.color_double and not black.colors[-1])
+        min(
+            (
+                int(first.color_difference > 1) + int(second.color_difference < -1),
+                int(first.color_double and first.colors[-1])
+                + int(second.color_double and not second.colors[-1]),
+            )
+            for first, second in ((white, black), (black, white))
+        )[1]
         for white, black in brackets[i].pairs
         if white.topscorer or black.topscorer
     )
@@ -99,8 +108,7 @@ def c12(i: int, *, brackets: list[Bracket]) -> int:
     Minimise the number of players who do not get their colour preference.
     """
     return sum(
-        int(white.color_preference.side == ColorPreferenceSide.BLACK)
-        + int(black.color_preference.side == ColorPreferenceSide.WHITE)
+        int(white.color_preference.side.conflicts(black.color_preference.side))
         for white, black in brackets[i].pairs
     )
 
@@ -113,12 +121,9 @@ def c13(i: int, *, brackets: list[Bracket]) -> int:
     """
     return sum(
         int(
-            white.color_preference.side == ColorPreferenceSide.BLACK
-            and white.color_preference.strength >= ColorPreferenceStrength.STRONG
-        )
-        + int(
-            black.color_preference.side == ColorPreferenceSide.WHITE
-            and black.color_preference.strength >= ColorPreferenceStrength.STRONG
+            white.color_preference.side.conflicts(black.color_preference.side)
+            and min(white.color_preference.strength, black.color_preference.strength)
+            >= ColorPreferenceStrength.STRONG
         )
         for white, black in brackets[i].pairs
     )

@@ -9,7 +9,7 @@ def c4(pairings: Pairings[PlayerStats], *, trf: Trf) -> bool:
     Check whether all players are paired except for one optional bye assignee.
 
     A pairing complying with all the absolute criteria (see Article 2.1) shall always
-    exist for all players not yet paired
+    exist for all players not yet paired.
     """
     players = trf.players or []
     if len(players) == 0:

@@ -3,7 +3,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from scripts.draw_table import get_markdown_table
-from swissbench.common.evaluation import Evaluation, Evaluator
+from swissbench.burstein.evaluation import evaluate as evaluate_burstein
+from swissbench.common.evaluation import Evaluation
 from swissbench.dubov.evaluation import evaluate as evaluate_dubov
 from swissbench.dutch.evaluation import evaluate as evaluate_dutch
 from swissbench.orchestration.engines import (
@@ -15,9 +16,12 @@ from swissbench.orchestration.engines import (
 from swissbench.orchestration.logging import FileFailureLogger
 from swissbench.orchestration.testing import check_optimality
 from swissbench.orchestration.tournaments import (
+    EnginePairingGenerator,
     RandomResultGenerator,
     RandomTournamentGenerator,
     TournamentManager,
+    burstein_seeding,
+    no_seeding,
 )
 
 
@@ -32,7 +36,7 @@ def _get_engines(method: str) -> list[EngineWrapper]:
 
 
 def _run(
-    evaluator: Evaluator,
+    method: str,
     engines: Sequence[EngineWrapper],
     *,
     tournaments: int,
@@ -40,11 +44,30 @@ def _run(
     log_directory: Path | None,
 ) -> Mapping[str, Evaluation]:
     """Compare the given engines in terms of optimality."""
+    seeding_round_setter = no_seeding
+    pairing_generator = None
+
+    match method:
+        case "dutch":
+            evaluator = evaluate_dutch
+        case "dubov":
+            evaluator = evaluate_dubov
+        case "burstein":
+            evaluator = evaluate_burstein
+            seeding_round_setter = burstein_seeding
+            pairing_generator = EnginePairingGenerator(Py4SwissEngine("dutch"))
+        case _:
+            error_message = "Invalid method"
+            raise ValueError(error_message)
+
     tournament_generator = RandomTournamentGenerator(seed=seed)
     result_generator = RandomResultGenerator(seed=seed)
 
     tournament_manager = TournamentManager(
-        tournament_generator=tournament_generator, result_generator=result_generator
+        tournament_generator=tournament_generator,
+        pairing_generator=pairing_generator,
+        result_generator=result_generator,
+        seeding_round_setter=seeding_round_setter,
     )
 
     if log_directory is not None:
@@ -70,17 +93,8 @@ if __name__ == "__main__":
     parser.add_argument("-l", "--log-directory", type=Path)
     args = parser.parse_args()
 
-    match args.method:
-        case "dutch":
-            evaluator = evaluate_dutch
-        case "dubov":
-            evaluator = evaluate_dubov
-        case _:
-            error_message = "Invalid method"
-            raise ValueError(error_message)
-
     evaluations = _run(
-        evaluator,
+        args.method,
         _get_engines(args.method),
         tournaments=args.tournaments,
         seed=args.seed,

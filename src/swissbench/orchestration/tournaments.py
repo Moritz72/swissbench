@@ -1,8 +1,11 @@
 import math
 import random
+import tempfile
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
+import trfparse
 from trfparse import (
     Acceleration,
     Bye,
@@ -14,9 +17,61 @@ from trfparse import (
     Tournament,
 )
 
-from swissbench.common.pairing import Pairing, Pairings
+from swissbench.common.pairing import Pairing, Pairings, get_pairings
 from swissbench.common.stats import get_round_points
 from swissbench.common.trf import Trf, has_required_values
+from swissbench.orchestration.engines import EngineWrapper
+
+
+class SeedingRoundsSetter(Protocol):
+    """Setter for the number of seeding rounds of a tournament."""
+
+    def __call__(self, trf: Trf) -> int:
+        """Return the number of seeding rounds."""
+
+
+def no_seeding(trf: Trf) -> int:  # noqa: ARG001
+    """Return zero."""
+    return 0
+
+
+def burstein_seeding(trf: Trf) -> int:
+    """Return the minimum of four and half the number of total rounds."""
+    return min(4, trf.rounds // 2)
+
+
+class PairingGenerator(Protocol):
+    """Generator for tournament pairings."""
+
+    def __call__(self, trf: Trf) -> Pairings[int]:
+        """Return a pairing for the given tournament."""
+
+
+class EnginePairingGenerator:
+    """Generator for tournament pairings using an engine."""
+
+    def __init__(
+        self,
+        engine: EngineWrapper,
+        *,
+        timeout: int = 3,
+    ) -> None:
+        """Initialize the instance."""
+        self._engine = engine
+        self._timeout = timeout
+
+    def __call__(self, trf: Trf) -> Pairings[int]:
+        """Return a pairing for the given tournament."""
+        with tempfile.TemporaryDirectory() as tmp:
+            trf_file = Path(tmp) / "tournament.trf"
+            trfparse.dump(trf, trf_file)  # ty: ignore[invalid-argument-type])
+            pairing_numbers = self._engine(trf_file, timeout=self._timeout)
+
+        pairings = get_pairings(pairing_numbers, trf=trf)
+        if pairings is None:
+            error_message = "No pairings found for the given tournament."
+            raise RuntimeError(error_message)
+        return pairings
 
 
 class ResultGenerator(Protocol):
@@ -27,7 +82,7 @@ class ResultGenerator(Protocol):
 
 
 @dataclass(slots=True)
-class RandomResultsConfig:
+class RandomResultConfig:
     """Settings of the random results generator."""
 
     rating_scale: float = 400.0
@@ -41,11 +96,11 @@ class RandomResultGenerator:
     def __init__(
         self,
         *,
-        config: RandomResultsConfig | None = None,
+        config: RandomResultConfig | None = None,
         seed: int | None = None,
     ) -> None:
         """Initialize the instance."""
-        self.config = config or RandomResultsConfig()
+        self.config = config or RandomResultConfig()
         self._rng = random.Random(seed)  # noqa: S311
 
     def _get_log_draw_strength(self) -> float:
@@ -247,17 +302,25 @@ class TournamentManager:
     def __init__(
         self,
         *,
-        tournament_generator: TournamentGenerator,
-        result_generator: ResultGenerator,
+        tournament_generator: TournamentGenerator | None = None,
+        pairing_generator: PairingGenerator | None = None,
+        result_generator: ResultGenerator | None = None,
+        seeding_round_setter: SeedingRoundsSetter | None = None,
     ) -> None:
         """Initialize the instance."""
-        self.tournament_generator = tournament_generator
-        self.result_generator = result_generator
-        self._trf = self.tournament_generator()
+        self.tournament_generator = tournament_generator or RandomTournamentGenerator()
+        self.pairing_generator: PairingGenerator | None = pairing_generator
+        self.result_generator = result_generator or RandomResultGenerator()
+        self.seeding_round_setter = seeding_round_setter or no_seeding
+        self._trf = self.new()
 
     def new(self) -> Trf:
         """Generate a new tournament."""
         self._trf = self.tournament_generator()
+
+        for _ in range(self.seeding_round_setter(self._trf)):
+            self._trf = self.add_random()
+
         return self._trf
 
     def add(self, pairings: Pairings[int]) -> Trf:
@@ -291,3 +354,10 @@ class TournamentManager:
             player.points += get_round_points(self._trf, result) / 10
 
         return self._trf
+
+    def add_random(self) -> Trf:
+        """Add results for random pairings to the current tournament."""
+        if self.pairing_generator is None:
+            error_message = "No pairing generator configured"
+            raise RuntimeError(error_message)
+        return self.add(self.pairing_generator(self._trf))
