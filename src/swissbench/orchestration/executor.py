@@ -3,10 +3,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from swissbench.common.pairing import PairingNumbers
-from swissbench.orchestration.engines import (
-    EngineExecutionError,
-    EngineWrapper,
-)
+from swissbench.orchestration.engines import EngineExecutionError, EngineWrapper
 
 
 class EngineResult(NamedTuple):

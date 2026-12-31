@@ -1,5 +1,6 @@
 from argparse import ArgumentParser
 from collections.abc import Mapping, Sequence
+from contextlib import ExitStack
 from pathlib import Path
 
 from scripts.draw_table import get_markdown_table
@@ -75,14 +76,18 @@ def _run(
     else:
         failure_logger = None
 
-    return check_optimality(
-        evaluator,
-        engines,
-        tournament_manager=tournament_manager,
-        tournaments=tournaments,
-        timeout=3,
-        failure_logger=failure_logger,
-    )
+    with ExitStack() as stack:
+        for engine in engines:
+            stack.enter_context(engine)
+
+        return check_optimality(
+            evaluator,
+            engines,
+            tournament_manager=tournament_manager,
+            tournaments=tournaments,
+            timeout=3,
+            failure_logger=failure_logger,
+        )
 
 
 if __name__ == "__main__":
