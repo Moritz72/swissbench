@@ -1,0 +1,1 @@
+{"name":"swissbench-echecs","private":true,"type":"module","dependencies":{"@echecs/swiss":"5.0.0","@echecs/tournament":"3.3.0"}}

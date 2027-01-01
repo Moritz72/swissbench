@@ -16,7 +16,7 @@ class PairingNumbers(NamedTuple):
     def from_file(cls, file_path: Path) -> list[Self]:
         """Convert the contents of the given file to a list of pairings."""
         with file_path.open("r", encoding="utf-8") as fh:
-            lines = [line.rstrip() for line in fh]
+            lines = [line.rstrip() for line in fh if line.strip()]
         pair_list = [[int(item) for item in line.split(" ")] for line in lines[1:]]
 
         # Pairs need to consist of exactly two items separated by whitespace.

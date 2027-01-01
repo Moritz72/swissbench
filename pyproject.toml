@@ -41,9 +41,16 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+"adapters/**/*.py" = [
+    "INP001",  # not a package
+    "SLF001",  # some libraries only have private helpers for reading TRF files
+]
 "scripts/*.py" = [
     "T201",  # print
 ]
+
+[tool.ty.src]
+exclude = ["adapters"]  # the engine libraries live in their own environments
 
 [tool.ty.environment]
 python-version = "3.15"

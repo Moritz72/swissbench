@@ -10,8 +10,16 @@ from swissbench.dubov.evaluation import evaluate as evaluate_dubov
 from swissbench.dutch.evaluation import evaluate as evaluate_dutch
 from swissbench.orchestration.engines import (
     BbpPairingsEngine,
+    BragdEngine,
+    CaissifyEngine,
     ChesspairingEngine,
+    EchecsEngine,
     EngineWrapper,
+    FideSwissEngine,
+    GacruxEngine,
+    GridSwissEngine,
+    OpenPairingEngine,
+    PairingCoreEngine,
     Py4SwissEngine,
 )
 from swissbench.orchestration.logging import FileFailureLogger
@@ -28,7 +36,19 @@ from swissbench.orchestration.tournaments import (
 
 def _get_engines(method: str) -> list[EngineWrapper]:
     """Return the engines for the given method."""
-    engines_classes = (BbpPairingsEngine, ChesspairingEngine, Py4SwissEngine)
+    engines_classes = (
+        BbpPairingsEngine,
+        BragdEngine,
+        CaissifyEngine,
+        ChesspairingEngine,
+        EchecsEngine,
+        FideSwissEngine,
+        GacruxEngine,
+        GridSwissEngine,
+        OpenPairingEngine,
+        PairingCoreEngine,
+        Py4SwissEngine,
+    )
     return [
         engine_class(method)
         for engine_class in engines_classes

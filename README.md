@@ -13,7 +13,7 @@ must still be installed separately.
 |---|---|---|---|
 | [bbpPairings][bbpPairings] | v6.0.0 | C++ | Apache License 2.0 |
 | [chesspairing][chesspairing] | v0.6.0 | Go | Apache License 2.0 |
-| [py4swiss][py4swiss] | v0.5.0 | Python | MIT License |
+| [py4swiss][py4swiss] | v0.6.0 | Python | MIT License |
 
 **Planned**
 
@@ -27,7 +27,6 @@ must still be installed separately.
 | [openpairing-php][openpairing-php] | PHP | Apache License 2.0 |
 | [@openpairings/gridswiss][@openpairings/gridswiss] | TypeScript | Apache License 2.0 |
 | [pairing-core][pairing-core] | Python | MIT License |
-| [swiss-arbiter][swiss-arbiter] | TypeScript | MIT License |
 
 [bbpPairings]: https://github.com/BieremaBoyzProgramming/bbpPairings
 [bragd]: https://github.com/mwo-dk/bragd
@@ -40,7 +39,6 @@ must still be installed separately.
 [@openpairings/gridswiss]: https://www.npmjs.com/package/@openpairings/gridswiss
 [pairing-core]: https://github.com/20kevit/pairing-core
 [py4swiss]: https://github.com/Moritz72/py4swiss
-[swiss-arbiter]: https://github.com/thisissumit1610/swiss-arbiter
 
 ## Optimality
 

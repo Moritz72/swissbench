@@ -1,0 +1,9 @@
+[package]
+name = "bragd-adapter"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+pairing = { path = "../../.engines/src/bragd/crates/pairing" }
+
+[workspace]

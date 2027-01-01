@@ -1,6 +1,7 @@
 import contextlib
 import json
 import subprocess
+import sys
 import tempfile
 import threading
 from abc import ABC, abstractmethod
@@ -9,9 +10,21 @@ from pathlib import Path
 from types import TracebackType
 from typing import ClassVar, Self, override
 
+import trfparse
+from trfparse import Color
+
 from swissbench.common.pairing import PairingNumbers
 
-_ADAPTERS = Path(__file__).parents[3] / "adapters"
+_ROOT = Path(__file__).parents[3]
+_ADAPTERS = _ROOT / "adapters"
+_ENGINES = _ROOT / ".engines"
+_BIN = _ENGINES / "bin"
+
+
+def _venv_python(name: str) -> str:
+    """Return the interpreter of the virtual environment of an engine."""
+    python = "Scripts/python.exe" if sys.platform == "win32" else "bin/python"
+    return str(_ENGINES / "venvs" / name / python)
 
 
 class EngineExecutionError(RuntimeError):
@@ -133,6 +146,7 @@ class WorkerEngineWrapper[T: WorkerRequest](EngineWrapper, ABC):
     def __call__(self, trf_file: Path, *, timeout: float) -> list[PairingNumbers]:
         """Generate pairings for the given position."""
         request = json.dumps(asdict(self._get_request(trf_file)))
+        self.start()
         process = self._process
 
         if process is None or process.stdin is None or process.stdout is None:
@@ -152,6 +166,8 @@ class WorkerEngineWrapper[T: WorkerRequest](EngineWrapper, ABC):
             process.stdin.write(request + "\n")
             process.stdin.flush()
             reply = json.loads(process.stdout.readline())
+            if "error" in reply:
+                raise ValueError(reply["error"])  # noqa: TRY301
             return [PairingNumbers(*pair) for pair in reply["result"]]
         except (OSError, ValueError, KeyError, TypeError) as e:
             self.close()
@@ -208,13 +224,66 @@ class TrfFileRequest(WorkerRequest):
     trf_file: str
 
 
+@dataclass(frozen=True, slots=True)
+class PlayerHistory:
+    """A player with one (opponent, color, result) entry per past round."""
+
+    number: int
+    rating: int
+    history: list[tuple[int, str, str]]
+
+
+@dataclass(frozen=True, slots=True)
+class HistoryRequest(WorkerRequest):
+    """Request containing the tournament for libraries without a TRF reader."""
+
+    rounds: int
+    initial_color: str
+    absent: list[int]
+    players: list[PlayerHistory]
+
+
+def _get_history_request(method: str, trf_file: Path) -> HistoryRequest:
+    """Convert a TRF file to a history request."""
+    trf = trfparse.load(trf_file)
+
+    if trf.accelerations or trf.forbidden_groups or trf.scoring:
+        error_message = "Acceleration, forbidden pairs and scoring are not supported"
+        raise EngineExecutionError(error_message)
+
+    players = [
+        PlayerHistory(
+            number=player.number,
+            rating=player.rating or 0,
+            history=[
+                (
+                    r.opponent,
+                    "-" if r.color is None else "w" if r.color == Color.WHITE else "b",
+                    str(r.result),
+                )
+                for r in player.rounds
+            ],
+        )
+        for player in sorted(trf.players, key=lambda player: player.number)
+    ]
+    round_number = max(len(player.history) for player in players) + 1
+
+    return HistoryRequest(
+        method=method,
+        rounds=trf.rounds or 0,
+        initial_color="white" if trf.initial_color == Color.WHITE else "black",
+        absent=[bye.number for bye in trf.byes if bye.round_number == round_number],
+        players=players,
+    )
+
+
 class BbpPairingsEngine(CliEngineWrapper):
     """Engine wrapper for bbpPairings."""
 
     name = "bbpPairings"
     methods = frozenset({"dutch"})
     _COMMAND_TEMPLATE = (
-        "bbpPairings",
+        str(_BIN / "bbpPairings"),
         "--dutch",
         "{input}",
         "-p",
@@ -229,7 +298,7 @@ class ChesspairingEngine(CliEngineWrapper):
     name = "chesspairing"
     methods = frozenset({"dutch", "dubov", "burstein"})
     _COMMAND_TEMPLATE = (
-        "chesspairing",
+        str(_BIN / "chesspairing"),
         "pair",
         "--{method}",
         "{input}",
@@ -244,10 +313,144 @@ class Py4SwissEngine(WorkerEngineWrapper[TrfFileRequest]):
 
     name = "py4swiss"
     methods = frozenset({"dutch", "dubov", "burstein"})
-    _COMMAND_TEMPLATE = ("python", "{adapter}")
+    _COMMAND_TEMPLATE = (_venv_python("py4swiss"), "{adapter}")
     _DEFAULT_ADAPTER = _ADAPTERS / "py4swiss" / "worker.py"
 
     @override
     def _get_request(self, trf_file: Path) -> TrfFileRequest:
         """Return the request for the given TRF."""
         return TrfFileRequest(method=self._method, trf_file=str(trf_file))
+
+
+class EchecsEngine(WorkerEngineWrapper[HistoryRequest]):
+    """Engine wrapper for @echecs/swiss."""
+
+    name = "echecs"
+    methods = frozenset({"dutch", "dubov", "burstein"})
+    _COMMAND_TEMPLATE = ("node", "{adapter}")
+    _DEFAULT_ADAPTER = _ADAPTERS / "echecs" / "worker.mjs"
+
+    @override
+    def _get_request(self, trf_file: Path) -> HistoryRequest:
+        """Return the request for the given TRF."""
+        return _get_history_request(self._method, trf_file)
+
+
+class GridSwissEngine(WorkerEngineWrapper[HistoryRequest]):
+    """Engine wrapper for @openpairings/gridswiss."""
+
+    name = "gridswiss"
+    methods = frozenset({"dutch", "burstein"})
+    _COMMAND_TEMPLATE = ("node", "{adapter}")
+    _DEFAULT_ADAPTER = _ADAPTERS / "gridswiss" / "worker.mjs"
+
+    @override
+    def _get_request(self, trf_file: Path) -> HistoryRequest:
+        """Return the request for the given TRF."""
+        return _get_history_request(self._method, trf_file)
+
+
+class OpenPairingEngine(WorkerEngineWrapper[TrfFileRequest]):
+    """Engine wrapper for openpairing-php."""
+
+    name = "openpairing-php"
+    methods = frozenset({"dutch", "burstein"})
+    _COMMAND_TEMPLATE = ("php", "{adapter}")
+    _DEFAULT_ADAPTER = _ADAPTERS / "openpairing" / "worker.php"
+
+    @override
+    def _get_request(self, trf_file: Path) -> TrfFileRequest:
+        """Return the request for the given TRF."""
+        return TrfFileRequest(method=self._method, trf_file=str(trf_file))
+
+
+class PairingCoreEngine(WorkerEngineWrapper[HistoryRequest]):
+    """Engine wrapper for pairing-core."""
+
+    name = "pairing-core"
+    methods = frozenset({"dutch", "dubov", "burstein"})
+    _COMMAND_TEMPLATE = (_venv_python("pairing_core"), "{adapter}")
+    _DEFAULT_ADAPTER = _ADAPTERS / "pairing_core" / "worker.py"
+
+    @override
+    def _get_request(self, trf_file: Path) -> HistoryRequest:
+        """Return the request for the given TRF."""
+        return _get_history_request(self._method, trf_file)
+
+
+@dataclass(frozen=True, slots=True)
+class CaissifyRequest(TrfFileRequest):
+    """Request for caissify-pairings, which misses some records of the TRF."""
+
+    initial_color: str
+    rounds: int
+    absent: list[int]
+
+
+class CaissifyEngine(WorkerEngineWrapper[CaissifyRequest]):
+    """Engine wrapper for caissify-pairings."""
+
+    name = "caissify-pairings"
+    methods = frozenset({"dutch"})
+    _COMMAND_TEMPLATE = (_venv_python("caissify"), "{adapter}")
+    _DEFAULT_ADAPTER = _ADAPTERS / "caissify" / "worker.py"
+
+    @override
+    def _get_request(self, trf_file: Path) -> CaissifyRequest:
+        """Return the request for the given TRF."""
+        trf = trfparse.load(trf_file)
+        return CaissifyRequest(
+            method=self._method,
+            trf_file=str(trf_file),
+            initial_color="white" if trf.initial_color == Color.WHITE else "black",
+            rounds=trf.rounds or 0,
+            absent=_get_history_request(self._method, trf_file).absent,
+        )
+
+
+class FideSwissEngine(CliEngineWrapper):
+    """Engine wrapper for fide-swiss-pairing-engine."""
+
+    name = "fide-swiss"
+    methods = frozenset({"dutch", "dubov", "burstein"})
+    _COMMAND_TEMPLATE = (
+        "java",
+        "-jar",
+        str(_BIN / "fide-swiss.jar"),
+        "--{method}",
+        "{input}",
+        "-p",
+        "{output}",
+    )
+    _NO_LEGAL_PAIRINGS_CODE = 1
+
+
+class GacruxEngine(CliEngineWrapper):
+    """Engine wrapper for Gacrux."""
+
+    name = "gacrux"
+    methods = frozenset({"dutch"})
+    _COMMAND_TEMPLATE = (
+        _venv_python("gacrux"),
+        "-m",
+        "gacrux.pairingchecker",
+        "-i",
+        "{input}",
+        "-o",
+        "{output}",
+        "-p",
+        "-F",
+        "TXT",
+        "-m",
+        "{method}",
+    )
+    _NO_LEGAL_PAIRINGS_CODE = 1
+
+
+class BragdEngine(CliEngineWrapper):
+    """Engine wrapper for bragd."""
+
+    name = "bragd"
+    methods = frozenset({"dutch"})
+    _COMMAND_TEMPLATE = (str(_BIN / "bragd-adapter"), "{input}", "{output}")
+    _NO_LEGAL_PAIRINGS_CODE = 1
