@@ -76,7 +76,7 @@ def _run(
         case "burstein":
             evaluator = evaluate_burstein
             seeding_round_setter = burstein_seeding
-            pairing_generator = EnginePairingGenerator(Py4SwissEngine("dutch"))
+            pairing_generator = EnginePairingGenerator(BbpPairingsEngine("dutch"))
         case _:
             error_message = "Invalid method"
             raise ValueError(error_message)
