@@ -1,5 +1,6 @@
 from argparse import ArgumentParser
 from collections.abc import Mapping, Sequence
+from contextlib import ExitStack
 from pathlib import Path
 
 from scripts.draw_table import get_markdown_table
@@ -9,8 +10,16 @@ from swissbench.dubov.evaluation import evaluate as evaluate_dubov
 from swissbench.dutch.evaluation import evaluate as evaluate_dutch
 from swissbench.orchestration.engines import (
     BbpPairingsEngine,
+    BragdEngine,
+    CaissifyEngine,
     ChesspairingEngine,
+    EchecsEngine,
     EngineWrapper,
+    FideSwissEngine,
+    GacruxEngine,
+    GridSwissEngine,
+    OpenPairingEngine,
+    PairingCoreEngine,
     Py4SwissEngine,
 )
 from swissbench.orchestration.logging import FileFailureLogger
@@ -27,7 +36,19 @@ from swissbench.orchestration.tournaments import (
 
 def _get_engines(method: str) -> list[EngineWrapper]:
     """Return the engines for the given method."""
-    engines_classes = (BbpPairingsEngine, ChesspairingEngine, Py4SwissEngine)
+    engines_classes = (
+        BbpPairingsEngine,
+        BragdEngine,
+        CaissifyEngine,
+        ChesspairingEngine,
+        EchecsEngine,
+        FideSwissEngine,
+        GacruxEngine,
+        GridSwissEngine,
+        OpenPairingEngine,
+        PairingCoreEngine,
+        Py4SwissEngine,
+    )
     return [
         engine_class(method)
         for engine_class in engines_classes
@@ -55,7 +76,7 @@ def _run(
         case "burstein":
             evaluator = evaluate_burstein
             seeding_round_setter = burstein_seeding
-            pairing_generator = EnginePairingGenerator(Py4SwissEngine("dutch"))
+            pairing_generator = EnginePairingGenerator(BbpPairingsEngine("dutch"))
         case _:
             error_message = "Invalid method"
             raise ValueError(error_message)
@@ -75,14 +96,18 @@ def _run(
     else:
         failure_logger = None
 
-    return check_optimality(
-        evaluator,
-        engines,
-        tournament_manager=tournament_manager,
-        tournaments=tournaments,
-        timeout=3,
-        failure_logger=failure_logger,
-    )
+    with ExitStack() as stack:
+        for engine in engines:
+            stack.enter_context(engine)
+
+        return check_optimality(
+            evaluator,
+            engines,
+            tournament_manager=tournament_manager,
+            tournaments=tournaments,
+            timeout=3,
+            failure_logger=failure_logger,
+        )
 
 
 if __name__ == "__main__":
