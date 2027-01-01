@@ -1,9 +1,10 @@
+import time
 from abc import ABC, abstractmethod
 from types import TracebackType
-from typing import Self
+from typing import NamedTuple, Self
 
 from swissbench.common.pairing import PairingNumbers
-from swissbench.orchestration.engines.position import Feature, Position
+from swissbench.engines.position import Feature, Position
 
 
 class EngineExecutionError(RuntimeError):
@@ -12,6 +13,14 @@ class EngineExecutionError(RuntimeError):
 
 class EngineTimeoutError(EngineExecutionError):
     """Timeout error for pairing with an engine."""
+
+
+class EngineResult(NamedTuple):
+    """Result of a pairing process."""
+
+    success: list[PairingNumbers]
+    duration: float  # in seconds
+    error: EngineExecutionError | None = None
 
 
 class EngineWrapper(ABC):
@@ -29,16 +38,28 @@ class EngineWrapper(ABC):
 
         self._method = method
 
-    def __call__(self, position: Position, *, timeout: float) -> list[PairingNumbers]:
-        """Generate pairings for the given position."""
+    def __call__(self, position: Position, *, timeout: float) -> EngineResult:
+        """Generate pairings for the given position and measure the time it takes."""
+        start = time.perf_counter()
+
+        try:
+            self._check_features(position)
+            pairing_numbers = self._pair(position, timeout=timeout)
+        except EngineExecutionError as e:
+            duration = time.perf_counter() - start
+            return EngineResult(success=[], duration=duration, error=e)
+
+        duration = time.perf_counter() - start
+        return EngineResult(success=pairing_numbers, duration=duration)
+
+    def _check_features(self, position: Position) -> None:
+        """Raise an error if the position uses features which are not supported."""
         unsupported = position.features & self.unsupported_features
 
         if unsupported:
             features = ", ".join(sorted(unsupported))
             error_message = f"{type(self).__name__} does not support: {features}"
             raise EngineExecutionError(error_message)
-
-        return self._pair(position, timeout=timeout)
 
     @abstractmethod
     def _pair(self, position: Position, *, timeout: float) -> list[PairingNumbers]:

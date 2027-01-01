@@ -8,13 +8,13 @@ from pathlib import Path
 from typing import Any, ClassVar, override
 
 from swissbench.common.pairing import PairingNumbers
-from swissbench.orchestration.engines.base import (
+from swissbench.engines.base import (
     EngineExecutionError,
     EngineTimeoutError,
     EngineWrapper,
 )
-from swissbench.orchestration.engines.position import Position
-from swissbench.orchestration.engines.request import build_request
+from swissbench.engines.position import Position
+from swissbench.engines.request import build_request
 
 
 class WorkerEngineWrapper(EngineWrapper, ABC):

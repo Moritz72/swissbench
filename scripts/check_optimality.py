@@ -8,7 +8,7 @@ from swissbench.burstein.evaluation import evaluate as evaluate_burstein
 from swissbench.common.evaluation import Evaluation
 from swissbench.dubov.evaluation import evaluate as evaluate_dubov
 from swissbench.dutch.evaluation import evaluate as evaluate_dutch
-from swissbench.orchestration.engines import (
+from swissbench.engines import (
     BbpPairingsEngine,
     BragdEngine,
     CaissifyEngine,

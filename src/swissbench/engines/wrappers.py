@@ -1,15 +1,15 @@
 from pathlib import Path
 from typing import override
 
-from swissbench.orchestration.engines.cli import CliEngineWrapper
-from swissbench.orchestration.engines.paths import (
+from swissbench.engines.cli import CliEngineWrapper
+from swissbench.engines.paths import (
     ADAPTERS,
     BIN,
     find_program,
     find_python,
 )
-from swissbench.orchestration.engines.position import Feature
-from swissbench.orchestration.engines.worker import WorkerEngineWrapper
+from swissbench.engines.position import Feature
+from swissbench.engines.worker import WorkerEngineWrapper
 
 
 class BbpPairingsEngine(CliEngineWrapper):

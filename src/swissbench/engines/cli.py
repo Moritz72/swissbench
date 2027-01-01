@@ -5,12 +5,12 @@ from pathlib import Path
 from typing import ClassVar, override
 
 from swissbench.common.pairing import PairingNumbers
-from swissbench.orchestration.engines.base import (
+from swissbench.engines.base import (
     EngineExecutionError,
     EngineTimeoutError,
     EngineWrapper,
 )
-from swissbench.orchestration.engines.position import Position
+from swissbench.engines.position import Position
 
 
 class CliEngineWrapper(EngineWrapper, ABC):

@@ -4,7 +4,7 @@ import sys
 import venv
 from pathlib import Path
 
-from swissbench.orchestration.engines.paths import (
+from swissbench.engines.paths import (
     ADAPTERS,
     BIN,
     SOURCES,

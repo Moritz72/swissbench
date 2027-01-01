@@ -17,7 +17,7 @@ from trfparse import (
 from swissbench.common.pairing import Pairing, Pairings, get_pairings
 from swissbench.common.stats import get_round_points
 from swissbench.common.trf import Trf, has_required_values
-from swissbench.orchestration.engines import EngineWrapper, Position
+from swissbench.engines import EngineWrapper, Position
 
 
 class SeedingRoundsSetter(Protocol):
@@ -60,9 +60,12 @@ class EnginePairingGenerator:
     def __call__(self, trf: Trf) -> Pairings[int]:
         """Return a pairing for the given tournament."""
         with Position.create(trf) as position:
-            pairing_numbers = self._engine(position, timeout=self._timeout)
+            result = self._engine(position, timeout=self._timeout)
 
-        pairings = get_pairings(pairing_numbers, trf=trf)
+        if result.error is not None:
+            raise result.error
+
+        pairings = get_pairings(result.success, trf=trf)
         if pairings is None:
             error_message = "No pairings found for the given tournament."
             raise RuntimeError(error_message)

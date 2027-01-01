@@ -1,5 +1,5 @@
 from install.common import fetch_source, install_program, run
-from swissbench.orchestration.engines.paths import ADAPTERS, SOURCES
+from swissbench.engines.paths import ADAPTERS, SOURCES
 
 URL = "https://github.com/mwo-dk/bragd"
 REVISION = "504b6a97f8f62f389c99a93729825af2ad1cfe0e"

@@ -1,19 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import NamedTuple
 
-from swissbench.common.pairing import PairingNumbers
-from swissbench.orchestration.engines import (
-    EngineExecutionError,
-    EngineWrapper,
-    Position,
-)
-
-
-class EngineResult(NamedTuple):
-    """Result of a pairing process."""
-
-    success: list[PairingNumbers]
-    error: EngineExecutionError | None = None
+from swissbench.engines import EngineResult, EngineWrapper, Position
 
 
 class Executor:
@@ -35,11 +22,6 @@ class Executor:
             }
 
             for future in as_completed(futures):
-                name = futures[future]
-
-                try:
-                    results[name] = EngineResult(success=future.result())
-                except EngineExecutionError as e:
-                    results[name] = EngineResult(success=[], error=e)
+                results[futures[future]] = future.result()
 
         return results

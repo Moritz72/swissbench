@@ -1,12 +1,13 @@
 """Wrappers for the pairing engines."""
 
-from swissbench.orchestration.engines.base import (
+from swissbench.engines.base import (
     EngineExecutionError,
+    EngineResult,
     EngineTimeoutError,
     EngineWrapper,
 )
-from swissbench.orchestration.engines.position import Feature, Position
-from swissbench.orchestration.engines.wrappers import (
+from swissbench.engines.position import Feature, Position
+from swissbench.engines.wrappers import (
     BbpPairingsEngine,
     BragdEngine,
     CaissifyEngine,
@@ -27,6 +28,7 @@ __all__ = [
     "ChesspairingEngine",
     "EchecsEngine",
     "EngineExecutionError",
+    "EngineResult",
     "EngineTimeoutError",
     "EngineWrapper",
     "Feature",

@@ -5,13 +5,14 @@ from enum import StrEnum
 from swissbench.common.evaluation import AttemptCount, Evaluation, Evaluator
 from swissbench.common.pairing import Pairings, get_pairings
 from swissbench.common.trf import Trf
-from swissbench.orchestration.engines import (
+from swissbench.engines import (
     EngineExecutionError,
+    EngineResult,
     EngineTimeoutError,
     EngineWrapper,
     Position,
 )
-from swissbench.orchestration.executor import EngineResult, Executor
+from swissbench.orchestration.executor import Executor
 from swissbench.orchestration.logging import FailureLogger
 from swissbench.orchestration.tournaments import TournamentManager
 
@@ -65,7 +66,7 @@ def _get_pairings(
         except ValueError as e:
             error_message = f"Invalid pairings: {e}"
             error = EngineExecutionError(error_message)
-            engine_results[engine] = EngineResult(success=[], error=error)
+            engine_results[engine] = result._replace(success=[], error=error)
 
     return engine_pairings
 
