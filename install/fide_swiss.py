@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from install.common import fetch_source, run
-from swissbench.orchestration.engines.paths import ADAPTERS, BIN
+from swissbench.engines.paths import ADAPTERS, BIN
 
 URL = "https://github.com/MarkDechamps/fide-swiss-pairing-engine"
 REVISION = "c5cc7a3e80c4cf65d900ac7d09506792de2118bc"

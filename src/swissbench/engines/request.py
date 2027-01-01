@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from trfparse import Color, Player, Result, RoundResult
 
 from swissbench.common.stats import PLAYED_RESULTS, get_round_points
-from swissbench.orchestration.engines.position import Feature, Position
+from swissbench.engines.position import Feature, Position
 
 _BYE_RESULTS = {
     Result.PAIRING_ALLOCATED_BYE,

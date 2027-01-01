@@ -8,13 +8,14 @@ from pathlib import Path
 from typing import Any, ClassVar, override
 
 from swissbench.common.pairing import PairingNumbers
-from swissbench.orchestration.engines.base import (
+from swissbench.engines.base import (
     EngineExecutionError,
     EngineTimeoutError,
     EngineWrapper,
 )
-from swissbench.orchestration.engines.position import Position
-from swissbench.orchestration.engines.request import build_request
+from swissbench.engines.position import Position
+from swissbench.engines.request import build_request
+from swissbench.engines.stopwatch import Stopwatch
 
 
 class WorkerEngineWrapper(EngineWrapper, ABC):
@@ -66,7 +67,7 @@ class WorkerEngineWrapper(EngineWrapper, ABC):
         )
         return self._process
 
-    def _exchange(self, request: str, *, timeout: float) -> Any:  # noqa: ANN401
+    def _exchange(self, request: str, *, timeout: float, stopwatch: Stopwatch) -> Any:  # noqa: ANN401
         """Send a request to the adapter and return its decoded reply."""
         timed_out = threading.Event()
 
@@ -83,11 +84,14 @@ class WorkerEngineWrapper(EngineWrapper, ABC):
             timer.start()
 
             try:
-                process.stdin.write(request + "\n")
-                process.stdin.flush()
-                return json.loads(process.stdout.readline())
+                with stopwatch.measure():
+                    process.stdin.write(request + "\n")
+                    process.stdin.flush()
+                    reply = process.stdout.readline()
             finally:
                 timer.cancel()
+
+            return json.loads(reply)
         except (OSError, ValueError) as e:
             self.close()
             if timed_out.is_set():
@@ -97,10 +101,13 @@ class WorkerEngineWrapper(EngineWrapper, ABC):
             raise EngineExecutionError(error_message) from e
 
     @override
-    def _pair(self, position: Position, *, timeout: float) -> list[PairingNumbers]:
+    def _pair(
+        self, position: Position, *, timeout: float, stopwatch: Stopwatch
+    ) -> list[PairingNumbers]:
         """Generate pairings by asking the adapter."""
         request = build_request(position, method=self._method)
-        reply = self._exchange(json.dumps(asdict(request)), timeout=timeout)
+        line = json.dumps(asdict(request))
+        reply = self._exchange(line, timeout=timeout, stopwatch=stopwatch)
 
         try:
             if "error" in reply:
