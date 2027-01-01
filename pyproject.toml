@@ -1,6 +1,6 @@
 [project]
 name = "swissbench"
-version = "0.3.0"
+version = "0.4.0"
 description = "Comparison between FIDE Swiss System implementations"
 readme = "README.md"
 authors = [{ name = "Moritz Eckert", email = "MoritzEckert@web.de" }]
@@ -43,14 +43,14 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "adapters/**/*.py" = [
     "INP001",  # not a package
-    "SLF001",  # some libraries only have private helpers for reading TRF files
+    "SLF001",  # private member accessed
 ]
 "scripts/*.py" = [
     "T201",  # print
 ]
 
 [tool.ty.src]
-exclude = ["adapters"]  # the engine libraries live in their own environments
+exclude = ["adapters"]
 
 [tool.ty.environment]
 python-version = "3.15"

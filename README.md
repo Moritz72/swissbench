@@ -5,28 +5,31 @@ A Python package to compare Swiss System implementations.
 ## Engines
 
 This project merely provides a wrapper for each engine. The engines themselves
-must still be installed separately.
+are not part of it.
 
-**Integrated**
+Engines can be installed via
+
+```sh
+uv run python -m install.all
+uv run python -m install.py4swiss
+```
+
+Depending on the engine, this requires Git, Make and a C++ compiler, Go, Cargo,
+JDK 25, Node.js with npm, or PHP with Composer.
 
 | Name | Version | Language | License |
 |---|---|---|---|
 | [bbpPairings][bbpPairings] | v6.0.0 | C++ | Apache License 2.0 |
+| [bragd][bragd] | 504b6a9 | Rust | MIT License |
+| [caissify-pairings][caissify-pairings] | 0.8.0 | Python | Apache License 2.0 |
 | [chesspairing][chesspairing] | v0.6.0 | Go | Apache License 2.0 |
+| [@echecs/swiss][@echecs/swiss] | 5.0.0 | TypeScript | MIT License |
+| [fide-swiss-pairing-engine][fide-swiss-pairing-engine] | c5cc7a3 | Java | Apache License 2.0 |
+| [Gacrux][Gacrux] | 1.12.66 | Python | MIT License |
+| [openpairing-php][openpairing-php] | 4e5bfe1 | PHP | Apache License 2.0 |
+| [@openpairings/gridswiss][@openpairings/gridswiss] | 0.1.3 | TypeScript | Apache License 2.0 |
+| [pairing-core][pairing-core] | 0.4.1 | Python | MIT License |
 | [py4swiss][py4swiss] | v0.6.0 | Python | MIT License |
-
-**Planned**
-
-| Name | Language | License |
-|---|---|---|
-| [bragd][bragd] | Rust | MIT License |
-| [caissify-pairings][caissify-pairings] | Python | Apache License 2.0 |
-| [@echecs/swiss][@echecs/swiss] | TypeScript | MIT License |
-| [fide-swiss-pairing-engine][fide-swiss-pairing-engine] | Java | Apache License 2.0 |
-| [Gacrux][Gacrux] | Python | MIT License |
-| [openpairing-php][openpairing-php] | PHP | Apache License 2.0 |
-| [@openpairings/gridswiss][@openpairings/gridswiss] | TypeScript | Apache License 2.0 |
-| [pairing-core][pairing-core] | Python | MIT License |
 
 [bbpPairings]: https://github.com/BieremaBoyzProgramming/bbpPairings
 [bragd]: https://github.com/mwo-dk/bragd

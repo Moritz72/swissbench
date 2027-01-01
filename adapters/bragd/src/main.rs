@@ -1,58 +1,114 @@
-//! Usage: bragd-adapter INPUT OUTPUT. Exit code 1 means that no legal pairing exists.
-use pairing::{Colour, Error, Player, Round, Settings, dutch, trf};
-use std::{env, fs, process};
+//! The adapter side of the protocol of WorkerEngineWrapper. The TRF parser of the
+//! library lacks some TRF26 records, so the parsed tournament of the request is used.
+use pairing::{Colour, Error, Player, Round, Settings, dutch};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::io::{self, BufRead, Write};
 
-fn main() {
-    let args: Vec<String> = env::args().collect();
-    let text = fs::read_to_string(&args[1]).expect("unreadable input");
-    let t = trf::parse(&text).expect("invalid TRF");
-    // The parser does not know the TRF26 records.
-    let record = |code: &str| text.lines().find_map(|line| line.strip_prefix(code)).map(str::trim);
+#[derive(Deserialize)]
+struct Request {
+    total_rounds: u32,
+    initial_color: Color,
+    absent: Vec<u32>,
+    players: Vec<PlayerEntry>,
+}
+
+#[derive(Deserialize)]
+struct PlayerEntry {
+    number: u32,
+    rounds: Vec<RoundEntry>,
+}
+
+#[derive(Deserialize)]
+struct RoundEntry {
+    opponent: u32,
+    color: Option<Color>,
+    result: Option<String>,
+    points: f32,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+enum Color {
+    #[serde(rename = "w")]
+    White,
+    #[serde(rename = "b")]
+    Black,
+}
+
+fn to_colour(color: Color) -> Colour {
+    match color {
+        Color::White => Colour::White,
+        Color::Black => Colour::Black,
+    }
+}
+
+fn to_round(entry: &RoundEntry) -> Round {
+    // The library counts in half points.
+    let points = (2.0 * entry.points) as u32;
+    let opponent = entry.opponent;
+
+    match (entry.result.as_deref(), entry.color) {
+        (Some("+" | "-"), _) if opponent != 0 => Round::Forfeit { opponent, points },
+        (Some("U"), _) => Round::PairingBye { points },
+        (_, Some(color)) if opponent != 0 => Round::Played {
+            opponent,
+            colour: to_colour(color),
+            points,
+        },
+        _ => Round::Absent { points },
+    }
+}
+
+fn get_pairs(request: Request) -> Result<Vec<(u32, u32)>, Error> {
     let settings = Settings {
-        rounds: t.rounds.or_else(|| record("142").and_then(|v| v.parse().ok())).expect("no number of rounds"),
+        rounds: request.total_rounds,
         win: 2,
         loss: 0,
-        initial_colour: t.initial_colour.unwrap_or(match record("152") {
-            Some("B") => Colour::Black,
-            _ => Colour::White,
-        }),
+        initial_colour: to_colour(request.initial_color),
         baku: None,
     };
-    let players: Vec<Player> = t
+    let present: Vec<u32> = request
         .players
         .iter()
-        .map(|p| Player {
-            tpn: p.start_rank,
-            history: p
-                .rounds
-                .iter()
-                .map(|g| {
-                    let points = match g.result {
-                        '1' | '+' | 'W' | 'F' | 'U' => 2,
-                        '=' | 'D' | 'H' => 1,
-                        _ => 0,
-                    };
-                    match (g.result, g.opponent, g.colour) {
-                        ('+' | '-', Some(opponent), _) => Round::Forfeit { opponent, points },
-                        ('U', ..) => Round::PairingBye { points },
-                        (_, Some(opponent), Some(colour)) => Round::Played { opponent, colour, points },
-                        _ => Round::Absent { points },
-                    }
-                })
-                .collect(),
+        .map(|player| player.number)
+        .filter(|number| !request.absent.contains(number))
+        .collect();
+    let players: Vec<Player> = request
+        .players
+        .iter()
+        .map(|player| Player {
+            tpn: player.number,
+            history: player.rounds.iter().map(to_round).collect(),
         })
         .collect();
-    let present: Vec<u32> = players.iter().map(|p| p.tpn).collect();
 
     let pairing = match dutch::pair(&settings, &players, &present) {
         Ok(pairing) => pairing,
-        Err(Error::NoLegalPairing) => process::exit(1),
-        Err(error) => {
-            eprintln!("{error:?}");
-            process::exit(2)
-        }
+        Err(Error::NoLegalPairing) => return Ok(Vec::new()),
+        Err(error) => return Err(error),
     };
-    let mut lines: Vec<String> = pairing.boards.iter().map(|b| format!("{} {}", b.white, b.black)).collect();
-    lines.extend(pairing.bye.map(|bye| format!("{bye} 0")));
-    fs::write(&args[2], format!("{}\n{}\n", lines.len(), lines.join("\n"))).expect("unwritable output");
+    let mut pairs: Vec<(u32, u32)> = pairing.boards.iter().map(|board| (board.white, board.black)).collect();
+    pairs.extend(pairing.bye.map(|bye| (bye, 0)));
+    Ok(pairs)
+}
+
+fn get_reply(line: &str) -> Value {
+    let request: Request = match serde_json::from_str(line) {
+        Ok(request) => request,
+        Err(error) => return json!({ "error": error.to_string() }),
+    };
+    match get_pairs(request) {
+        Ok(pairs) => json!({ "result": pairs }),
+        Err(error) => json!({ "error": format!("{error:?}") }),
+    }
+}
+
+fn main() -> io::Result<()> {
+    let mut stdout = io::stdout();
+
+    for line in io::stdin().lock().lines() {
+        writeln!(stdout, "{}", get_reply(&line?))?;
+        stdout.flush()?;
+    }
+    Ok(())
 }

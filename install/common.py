@@ -4,36 +4,56 @@ import sys
 import venv
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-ENGINES = ROOT / ".engines"
-BIN = ENGINES / "bin"
-SOURCES = ENGINES / "src"
+from swissbench.orchestration.engines.paths import (
+    ADAPTERS,
+    BIN,
+    SOURCES,
+    venv_directory,
+    venv_python,
+)
 
 
 def run(*command: str | Path, cwd: Path | None = None) -> None:
-    """Run a command, resolving the program on the path."""
-    program = shutil.which(str(command[0]))
+    """Run a command with the program taken from the path."""
+    program = shutil.which(command[0])
 
     if program is None:
         sys.exit(f"Missing requirement: {command[0]}")
-    subprocess.run([program, *map(str, command[1:])], cwd=cwd, check=True)  # noqa: S603
+    subprocess.run([program, *command[1:]], cwd=cwd, check=True)  # noqa: S603
 
 
-def clone(name: str, url: str, revision: str) -> Path:
-    """Check out the given tag or commit of a repository."""
-    target = SOURCES / name
-    shutil.rmtree(target, ignore_errors=True)
-    run("git", "clone", "--quiet", url, target)
-    run("git", "checkout", "--quiet", revision, cwd=target)
-    BIN.mkdir(parents=True, exist_ok=True)
-    return target
+def fetch_source(name: str, url: str, revision: str) -> Path:
+    """Download a single tag or commit of a repository and return its directory."""
+    source = SOURCES / name
+    shutil.rmtree(source, ignore_errors=True)
+    source.mkdir(parents=True)
 
-
-def install_packages(name: str, *packages: str) -> None:
-    """Install Python packages into a virtual environment of their own."""
-    directory = ENGINES / "venvs" / name
-    venv.create(directory, with_pip=True, clear=True)
-    python = directory / (
-        "Scripts/python.exe" if sys.platform == "win32" else "bin/python"
+    run("git", "init", "--quiet", cwd=source)
+    run("git", "fetch", "--quiet", "--depth", "1", url, revision, cwd=source)
+    run(
+        "git",
+        "-c",
+        "advice.detachedHead=false",
+        "checkout",
+        "--quiet",
+        "FETCH_HEAD",
+        cwd=source,
     )
-    run(python, "-m", "pip", "install", "--quiet", *packages)
+    return source
+
+
+def install_program(program: Path, name: str) -> None:
+    """Copy a built program to the directory of all programs."""
+    BIN.mkdir(parents=True, exist_ok=True)
+    shutil.copy(program, BIN / name)
+
+
+def install_python_packages(engine: str, *packages: str) -> None:
+    """Install packages into a fresh virtual environment of the engine."""
+    venv.create(venv_directory(engine), with_pip=True, clear=True)
+    run(venv_python(engine), "-m", "pip", "install", "--quiet", *packages)
+
+
+def install_node_packages(engine: str) -> None:
+    """Install the locked packages of the adapter of the engine."""
+    run("npm", "ci", "--silent", cwd=ADAPTERS / engine)

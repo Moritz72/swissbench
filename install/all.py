@@ -1,15 +1,26 @@
-import pkgutil
 import subprocess
 import sys
-from pathlib import Path
 
-names = sorted(m.name for m in pkgutil.iter_modules([str(Path(__file__).parent)]))
-failed = [
-    name
-    for name in names
-    if name not in ("all", "common")
-    and subprocess.run(  # noqa: S603
-        [sys.executable, "-m", f"install.{name}"], check=False
-    ).returncode
-]
-sys.exit(f"Failed to install: {', '.join(failed)}" if failed else 0)
+ENGINES = (
+    "bbppairings",
+    "bragd",
+    "caissify",
+    "chesspairing",
+    "echecs",
+    "fide_swiss",
+    "gacrux",
+    "gridswiss",
+    "openpairing",
+    "pairing_core",
+    "py4swiss",
+)
+
+# Every script runs in its own process, so that one failure does not stop the others.
+failed = []
+for engine in ENGINES:
+    command = [sys.executable, "-m", f"install.{engine}"]
+    if subprocess.run(command, check=False).returncode != 0:  # noqa: S603
+        failed.append(engine)
+
+if failed:
+    sys.exit(f"Failed to install: {', '.join(failed)}")

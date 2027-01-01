@@ -1,3 +1,10 @@
-from install.common import ROOT, run
+from install.common import install_node_packages
 
-run("npm", "ci", "--silent", cwd=ROOT / "adapters" / "gridswiss")
+
+def main() -> None:
+    """Install the engine."""
+    install_node_packages("gridswiss")
+
+
+if __name__ == "__main__":
+    main()

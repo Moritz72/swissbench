@@ -1,22 +1,23 @@
-# Follows the way in which the library's own checker builds its input.
-import sys
+# Reads the TRF file and builds the engine input with the helpers which the library
+# uses for its own checker.
 from pathlib import Path
 
 from caissify_pairings import fpc
 from caissify_pairings.engines.dutch import DutchEngine
 from caissify_pairings.trf import TRFParser
-
-sys.path.append(str(Path(__file__).parents[1]))
-
 from serve import serve
 
+COLORS = {"w": "white", "b": "black"}
 
-def _get_pairs(request: dict) -> list[list[int]]:
+
+def get_pairs(request: dict) -> list[list[int]]:
+    """Return the pairs for the next round."""
     text = Path(request["trf_file"]).read_text("utf-8")
     # The library insists on a tournament name.
     parsed = TRFParser(f"012 swissbench\n{text}").parse()
-    players = {p["starting_number"]: p for p in parsed["players"]}
-    round_number = fpc._max_round(parsed["players"]) + 1
+    players = {player["starting_number"]: player for player in parsed["players"]}
+    round_number = request["round_number"]
+
     # The helpers only include players with an entry for the round to be paired.
     for number, player in players.items():
         if number not in request["absent"]:
@@ -26,15 +27,13 @@ def _get_pairs(request: dict) -> list[list[int]]:
         players=fpc._build_engine_players(players, round_number),
         previous_pairings=fpc._build_previous_pairings(players, round_number),
         round_number=round_number,
-        total_rounds=request["rounds"],
-        initial_color=fpc._infer_initial_color(players)
-        if round_number > 1
-        else request["initial_color"],
+        total_rounds=request["total_rounds"],
+        initial_color=COLORS[request["initial_color"]],
     )
     return [
-        [p["white_id"], 0 if p.get("bye") else p.get("black_id") or 0]
-        for p in engine.generate_pairings()
+        [pair["white_id"], 0 if pair.get("bye") else pair.get("black_id") or 0]
+        for pair in engine.generate_pairings()
     ]
 
 
-serve(_get_pairs)
+serve(get_pairs)

@@ -1,9 +1,17 @@
-import shutil
+import os
 
-from install.common import BIN, clone, run
+from install.common import fetch_source, install_program, run
 
-source = clone(
-    "bbpPairings", "https://github.com/BieremaBoyzProgramming/bbpPairings", "v6.0.0"
-)
-run("make", "-j4", cwd=source)
-shutil.copy(source / "bbpPairings.exe", BIN / "bbpPairings")
+URL = "https://github.com/BieremaBoyzProgramming/bbpPairings"
+REVISION = "v6.0.0"
+
+
+def main() -> None:
+    """Install the engine."""
+    source = fetch_source("bbpPairings", URL, REVISION)
+    run("make", f"-j{os.process_cpu_count()}", cwd=source)
+    install_program(source / "bbpPairings.exe", "bbpPairings")
+
+
+if __name__ == "__main__":
+    main()

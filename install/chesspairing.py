@@ -1,7 +1,15 @@
-import os
+from install.common import fetch_source, install_program, run
 
-from install.common import BIN, clone, run
+URL = "https://github.com/gnutterts/chesspairing"
+REVISION = "v0.6.0"
 
-os.environ["GOTOOLCHAIN"] = "go1.27.5+auto"
-source = clone("chesspairing", "https://github.com/gnutterts/chesspairing", "v0.6.0")
-run("go", "build", "-o", BIN / "chesspairing", "./cmd/chesspairing", cwd=source)
+
+def main() -> None:
+    """Install the engine."""
+    source = fetch_source("chesspairing", URL, REVISION)
+    run("go", "build", "-o", "chesspairing", "./cmd/chesspairing", cwd=source)
+    install_program(source / "chesspairing", "chesspairing")
+
+
+if __name__ == "__main__":
+    main()

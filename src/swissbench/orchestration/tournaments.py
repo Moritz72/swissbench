@@ -1,11 +1,8 @@
 import math
 import random
-import tempfile
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Protocol
 
-import trfparse
 from trfparse import (
     Acceleration,
     Bye,
@@ -20,7 +17,7 @@ from trfparse import (
 from swissbench.common.pairing import Pairing, Pairings, get_pairings
 from swissbench.common.stats import get_round_points
 from swissbench.common.trf import Trf, has_required_values
-from swissbench.orchestration.engines import EngineWrapper
+from swissbench.orchestration.engines import EngineWrapper, Position
 
 
 class SeedingRoundsSetter(Protocol):
@@ -62,10 +59,8 @@ class EnginePairingGenerator:
 
     def __call__(self, trf: Trf) -> Pairings[int]:
         """Return a pairing for the given tournament."""
-        with tempfile.TemporaryDirectory() as tmp:
-            trf_file = Path(tmp) / "tournament.trf"
-            trfparse.dump(trf, trf_file)  # ty: ignore[invalid-argument-type])
-            pairing_numbers = self._engine(trf_file, timeout=self._timeout)
+        with Position.create(trf) as position:
+            pairing_numbers = self._engine(position, timeout=self._timeout)
 
         pairings = get_pairings(pairing_numbers, trf=trf)
         if pairings is None:

@@ -1,9 +1,12 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from pathlib import Path
 from typing import NamedTuple
 
 from swissbench.common.pairing import PairingNumbers
-from swissbench.orchestration.engines import EngineExecutionError, EngineWrapper
+from swissbench.orchestration.engines import (
+    EngineExecutionError,
+    EngineWrapper,
+    Position,
+)
 
 
 class EngineResult(NamedTuple):
@@ -21,13 +24,13 @@ class Executor:
         self._engines = engines
         self._timeout = timeout
 
-    def run(self, trf_file: Path) -> dict[str, EngineResult]:
-        """Run the pairing process for the given TRF for all engines in parallel."""
+    def run(self, position: Position) -> dict[str, EngineResult]:
+        """Run the pairing process for the position for all engines in parallel."""
         results = {}
 
         with ThreadPoolExecutor(max_workers=len(self._engines)) as runner:
             futures = {
-                runner.submit(engine, trf_file, timeout=self._timeout): name
+                runner.submit(engine, position, timeout=self._timeout): name
                 for name, engine in self._engines.items()
             }
 

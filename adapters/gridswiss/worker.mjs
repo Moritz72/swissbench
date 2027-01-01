@@ -1,42 +1,54 @@
 import { pairNextRound } from '@openpairings/gridswiss';
 
-import { forEachResult, serve } from '../serve.mjs';
+import { serve } from '../serve.mjs';
 
-const BYES = { U: 'pairing-allocated', H: 'half-point', Z: 'zero-point' };
+const COLORS = { w: 'white', b: 'black' };
+const BYE_KINDS = { U: 'pairing-allocated', H: 'half-point', Z: 'zero-point' };
+const PLAYED_RESULTS = {
+  1: 'white-win',
+  W: 'white-win',
+  0: 'black-win',
+  L: 'black-win',
+  '=': 'draw',
+  D: 'draw',
+};
 
-function outcome(own, other) {
-  if ('1W'.includes(own)) return 'white-win';
-  if ('0L'.includes(own)) return 'black-win';
-  if ('=D'.includes(own)) return 'draw';
-  if (own === '+') return 'black-forfeit';
-  if (other === '+') return 'white-forfeit';
-  return null; // The library has no double forfeit, so the game is left out.
+function getResult({ white_result: whiteResult, black_result: blackResult }) {
+  if (whiteResult in PLAYED_RESULTS) return PLAYED_RESULTS[whiteResult];
+  if (whiteResult === '+') return 'black-forfeit';
+  if (blackResult === '+') return 'white-forfeit';
+  return null; // The library has no double forfeit.
 }
 
-await serve(({ method, rounds, initial_color: initialColor, absent, players }) => {
-  if (absent.length) throw new Error('Requested byes are not supported');
-  const count = Math.max(0, ...players.map((p) => p.history.length));
-  const history = Array.from({ length: count }, (_, i) => {
-    const round = { round: i + 1, games: [], byes: [] };
-    forEachResult(
-      players,
-      i,
-      (white, black, own, other) => {
-        const result = outcome(own, other);
-        if (result) round.games.push({ white, black, result });
-      },
-      (player, result) => round.byes.push({ player, kind: BYES[result] }),
-    );
-    return round;
-  });
-  const entrants = players.map((p) => ({
-    id: String(p.number),
-    pairingNumber: p.number,
-    rating: p.rating,
-  }));
-  const tournament = { expectedRounds: rounds, initialColor, players: entrants, rounds: history };
-  return pairNextRound(method, tournament).pairings.map((p) => [
-    p.whitePairingNumber,
-    p.blackPairingNumber ?? 0,
+function toRound({ games, byes }, index) {
+  return {
+    round: index + 1,
+    games: games
+      .filter((game) => getResult(game) !== null) // Double forfeits are left out.
+      .map((game) => ({
+        white: String(game.white),
+        black: String(game.black),
+        result: getResult(game),
+      })),
+    byes: byes.map(({ player, result }) => ({ player: String(player), kind: BYE_KINDS[result] })),
+  };
+}
+
+await serve((request) => {
+  const tournament = {
+    expectedRounds: request.total_rounds,
+    initialColor: COLORS[request.initial_color],
+    players: request.players.map((p) => ({
+      id: String(p.number),
+      pairingNumber: p.number,
+      rating: p.rating,
+    })),
+    rounds: request.completed_rounds.map(toRound),
+    forbiddenPairs: request.forbidden_pairs.map((pair) => ({ players: pair.map(String) })),
+  };
+
+  return pairNextRound(request.method, tournament).pairings.map((pairing) => [
+    pairing.whitePairingNumber,
+    pairing.blackPairingNumber ?? 0,
   ]);
 });
