@@ -8,13 +8,13 @@ from swissbench.burstein.evaluation import evaluate as evaluate_burstein
 from swissbench.common.evaluation import Evaluation
 from swissbench.dubov.evaluation import evaluate as evaluate_dubov
 from swissbench.dutch.evaluation import evaluate as evaluate_dutch
-from swissbench.engines import (
+from swissbench.engines.base import EngineWrapper
+from swissbench.engines.wrappers import (
     BbpPairingsEngine,
     BragdEngine,
     CaissifyEngine,
     ChesspairingEngine,
     EchecsEngine,
-    EngineWrapper,
     FideSwissEngine,
     GacruxEngine,
     GridSwissEngine,
@@ -23,7 +23,7 @@ from swissbench.engines import (
     Py4SwissEngine,
 )
 from swissbench.orchestration.logging import FileFailureLogger
-from swissbench.orchestration.testing import check_optimality
+from swissbench.orchestration.optimality import check_optimality
 from swissbench.orchestration.tournaments import (
     EnginePairingGenerator,
     RandomResultGenerator,

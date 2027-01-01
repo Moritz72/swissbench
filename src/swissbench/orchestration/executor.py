@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from swissbench.engines import EngineResult, EngineWrapper, Position
+from swissbench.engines.base import EngineResult, EngineWrapper
+from swissbench.engines.position import Position
 
 
 class Executor:

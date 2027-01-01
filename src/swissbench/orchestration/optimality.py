@@ -5,13 +5,13 @@ from enum import StrEnum
 from swissbench.common.evaluation import AttemptCount, Evaluation, Evaluator
 from swissbench.common.pairing import Pairings, get_pairings
 from swissbench.common.trf import Trf
-from swissbench.engines import (
+from swissbench.engines.base import (
     EngineExecutionError,
     EngineResult,
     EngineTimeoutError,
     EngineWrapper,
-    Position,
 )
+from swissbench.engines.position import Position
 from swissbench.orchestration.executor import Executor
 from swissbench.orchestration.logging import FailureLogger
 from swissbench.orchestration.tournaments import TournamentManager

@@ -17,7 +17,8 @@ from trfparse import (
 from swissbench.common.pairing import Pairing, Pairings, get_pairings
 from swissbench.common.stats import get_round_points
 from swissbench.common.trf import Trf, has_required_values
-from swissbench.engines import EngineWrapper, Position
+from swissbench.engines.base import EngineWrapper
+from swissbench.engines.position import Position
 
 
 class SeedingRoundsSetter(Protocol):
