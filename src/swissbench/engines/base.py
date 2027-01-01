@@ -1,10 +1,10 @@
-import time
 from abc import ABC, abstractmethod
 from types import TracebackType
 from typing import NamedTuple, Self
 
 from swissbench.common.pairing import PairingNumbers
 from swissbench.engines.position import Feature, Position
+from swissbench.engines.stopwatch import Stopwatch
 
 
 class EngineExecutionError(RuntimeError):
@@ -19,7 +19,7 @@ class EngineResult(NamedTuple):
     """Result of a pairing process."""
 
     success: list[PairingNumbers]
-    duration: float  # in seconds
+    duration: float
     error: EngineExecutionError | None = None
 
 
@@ -40,17 +40,15 @@ class EngineWrapper(ABC):
 
     def __call__(self, position: Position, *, timeout: float) -> EngineResult:
         """Generate pairings for the given position and measure the time it takes."""
-        start = time.perf_counter()
+        stopwatch = Stopwatch()
 
         try:
             self._check_features(position)
-            pairing_numbers = self._pair(position, timeout=timeout)
+            pairing_numbers = self._pair(position, timeout=timeout, stopwatch=stopwatch)
         except EngineExecutionError as e:
-            duration = time.perf_counter() - start
-            return EngineResult(success=[], duration=duration, error=e)
+            return EngineResult(success=[], duration=stopwatch.duration, error=e)
 
-        duration = time.perf_counter() - start
-        return EngineResult(success=pairing_numbers, duration=duration)
+        return EngineResult(success=pairing_numbers, duration=stopwatch.duration)
 
     def _check_features(self, position: Position) -> None:
         """Raise an error if the position uses features which are not supported."""
@@ -62,7 +60,9 @@ class EngineWrapper(ABC):
             raise EngineExecutionError(error_message)
 
     @abstractmethod
-    def _pair(self, position: Position, *, timeout: float) -> list[PairingNumbers]:
+    def _pair(
+        self, position: Position, *, timeout: float, stopwatch: Stopwatch
+    ) -> list[PairingNumbers]:
         """Generate pairings for a position with only supported features."""
 
     def start(self) -> None:  # noqa: B027
